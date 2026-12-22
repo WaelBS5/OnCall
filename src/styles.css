@@ -1124,3 +1124,24 @@ button.tutorial {
   src: url("@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2")
     format("woff2");
 }
+.packs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.packs .flex {
+  gap: 4px;
+}
+.packs .flex button {
+  font-size: 13px;
+  padding: 10px 9px;
+  border: none;
+  background: none;
+}
+.packs button[aria-pressed="true"] {
+  color: var(--amber);
+  background: #ffc16b17;
+}

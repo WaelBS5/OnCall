@@ -988,8 +988,13 @@ export const cases: Incident[] = originals.map((c) => {
   return { ...c, level, discipline, key: clues.split(" ") };
 });
 import { additions } from "./catalog.ts";
+export const packs: Record<string, string[]> = {
+  Releases: ["training", "flag", "drain"],
+  Capacity: ["quota", "prefetch", "bytes"],
+  Data: ["format", "nulls", "cursor"],
+};
 export const practiceCases = additions.filter((c) =>
-  ["training", "quota", "format"].includes(c.id),
+  Object.values(packs).some((ids) => ids.includes(c.id)),
 );
 cases.push(...additions.filter((c) => !practiceCases.includes(c)));
 export const library = [...cases, ...practiceCases];

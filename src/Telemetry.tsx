@@ -4,6 +4,12 @@ import type { Category } from "./incidents";
 // Keep units and sampling windows explicit instead of extracting numbers from logs.
 type Series = [label: string, unit: string, values: number[], axis?: string];
 export const series: Record<string, Series> = {
+  "flag.impact": ["Eligible users", "%", [1, 100], "Before|After"],
+  "drain.impact": ["Handover success", "%", [99, 69], "Before|After"],
+  "prefetch.impact": ["Reserved deliveries", "", [1, 380], "Before|After"],
+  "bytes.impact": ["Inode utilization", "%", [24, 100], "Before|After"],
+  "nulls.impact": ["Null cohort retained", "%", [100, 0], "Before|After"],
+  "cursor.impact": ["Tied timestamps", "", [1, 47], "Normal|Burst"],
   "phantom.pool": [
     "Pending requests per replica",
     "",

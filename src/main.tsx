@@ -22,7 +22,13 @@ import {
   type Attempt,
   type Move,
 } from "./engine";
-import { library, practiceCases, cases, type Incident } from "./incidents";
+import {
+  library,
+  packs,
+  practiceCases,
+  cases,
+  type Incident,
+} from "./incidents";
 import { Modal, Severity } from "./shared";
 
 import { load, save, temporary } from "./storage";
@@ -144,6 +150,7 @@ function App() {
       );
     else setNotice("This challenge is unavailable. Try today’s incident.");
   }, []);
+  const [pack, setPack] = useState("All");
   const [shift, setShift] = useState(false);
   const [profile, setProfile] = useState(false);
   const [archive, setArchive] = useState(false);
@@ -177,6 +184,7 @@ function App() {
     setShift(false);
     setProfile(false);
     setNotice("");
+    setPack("All");
     setArchive(history);
     setDate(utc());
     setPractice(p);
@@ -380,8 +388,28 @@ function App() {
                   )}
                 </div>
               </section>
+              {practice && (
+                <div className="wrap packs">
+                  <div className="flex">
+                    {["All", ...Object.keys(packs)].map((name) => (
+                      <button
+                        key={name}
+                        onClick={() => setPack(name)}
+                        aria-pressed={name === pack}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className={"wrap landing" + (practice ? " archive" : "")}>
-                {(practice ? practiceCases : [incident]).map((game) => {
+                {(practice
+                  ? practiceCases.filter(
+                      (game) => pack === "All" || packs[pack].includes(game.id),
+                    )
+                  : [incident]
+                ).map((game) => {
                   const progress = load(date, game, practice);
                   return (
                     <article className="card incident" key={game.id}>
