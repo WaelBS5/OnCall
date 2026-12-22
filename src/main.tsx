@@ -33,6 +33,7 @@ import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./styles.css";
 
 import { cue, soundEnabled, toggleSound } from "./sound";
+import { Profile } from "./Profile";
 validate(library);
 const startLabel = (a: Attempt | null) =>
   a?.result ? "View result" : a ? "Resume" : "Investigate";
@@ -100,6 +101,7 @@ function App() {
     [practice, setPractice] = useState(false),
     [help, setHelp] = useState(false);
   const [a, setAttempt] = useState<Attempt | null>(null);
+  const [profile, setProfile] = useState(false);
   const [archive, setArchive] = useState(false);
   const [, refresh] = useState(0);
   useEffect(() => {
@@ -128,6 +130,7 @@ function App() {
   const c = library.find((x) => x.id === a?.id) || incident;
   const wins = streak(date, (d) => load(d));
   function home(p = false, history = false) {
+    setProfile(false);
     setArchive(history);
     setDate(utc());
     setPractice(p);
@@ -140,9 +143,13 @@ function App() {
       home(practice);
       return;
     }
-    const saved = reset ? null : load(date, game, practice, historical);
+    setProfile(false);
+    const training = !!historical || practice;
+    setPractice(training);
+    setArchive(!!historical);
+    const saved = reset ? null : load(date, game, training, historical);
     const state = saved || {
-      ...fresh(game, date, practice),
+      ...fresh(game, date, training),
       archive: historical,
     };
     if (!saved) save(state);
@@ -191,7 +198,10 @@ function App() {
                 <Brand />
               </button>
               <nav>
-                <button aria-pressed={!practice} onClick={() => home()}>
+                <button
+                  aria-pressed={!practice && !profile}
+                  onClick={() => home()}
+                >
                   Daily
                 </button>
                 <button
@@ -202,6 +212,15 @@ function App() {
                 </button>
                 <button aria-pressed={archive} onClick={() => home(true, true)}>
                   Archive
+                </button>
+                <button
+                  aria-pressed={profile}
+                  onClick={() => {
+                    home();
+                    setProfile(true);
+                  }}
+                >
+                  Profile
                 </button>
               </nav>
               <button
@@ -221,6 +240,13 @@ function App() {
               wins={wins}
               home={home}
               reset={() => start(c, true, a.archive)}
+            />
+          ) : profile ? (
+            <Profile
+              date={date}
+              play={(d) =>
+                start(daily(d).incident, false, d === date ? undefined : d)
+              }
             />
           ) : archive ? (
             <main className="wrap results">

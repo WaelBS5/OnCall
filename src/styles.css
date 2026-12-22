@@ -968,3 +968,56 @@ aside button {
     margin: 0;
   }
 }
+.statGrid,
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.statGrid .card,
+.columns .card {
+  padding: 21px;
+}
+.statGrid strong {
+  display: block;
+  font: 28px var(--mono);
+  color: var(--amber);
+  margin-top: 5px;
+}
+.columns p {
+  font-size: 14px;
+  margin: 12px 0;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  margin-top: 18px;
+}
+.calendar button {
+  padding: 10px 0;
+  font-size: 12px;
+}
+progress {
+  accent-color: var(--mint);
+  width: 100%;
+  height: 8px;
+  margin-bottom: 16px;
+}
+@media (max-width: 850px) {
+  .statGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .statGrid .card,
+  .columns .card {
+    padding: 14px;
+  }
+  .columns {
+    grid-template-columns: 100%;
+  }
+}

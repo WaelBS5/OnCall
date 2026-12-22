@@ -199,3 +199,16 @@ test("schedule preserves launch week and has thirty distinct dated cases", async
   );
   assert.ok(practiceCases.every((c) => !scheduleV2.includes(c.id)));
 });
+test("profile counts genuine daily results, breaks runs on gaps", async () => {
+  const { stats } = await import("../src/profile.ts");
+  const entries = new Map();
+  for (const d of ["2026-12-22", "2026-12-23", "2026-12-25", "2026-12-26"]) {
+    const game = daily(d).incident;
+    entries.set(d, complete(fresh(game, d, d.endsWith("25")), game));
+  }
+  const s = stats("2026-12-26", (d) => entries.get(d));
+  assert.deepEqual(
+    [s.current, s.longest, s.played, s.wins, s.points, s.groups.size],
+    [1, 2, 3, 3, 240, 3],
+  );
+});
