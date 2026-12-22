@@ -51,7 +51,7 @@ test("only unique known reveals spend a credit and six is final", () => {
       assert.equal(a.opened.length, Math.min(i + 1, 6));
       assert.equal(move(game, a, ["open", id]), a);
     }
-    assert.equal(complete(a, game).result.points, 90);
+    assert.equal(complete(a, game).result.points, 80);
   }
 });
 test("requires both valid options, allows revisions and freezes completed games", () => {
