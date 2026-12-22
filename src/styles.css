@@ -1021,3 +1021,7 @@ progress {
     grid-template-columns: 100%;
   }
 }
+.return {
+  margin: 28px 0;
+  color: var(--amber);
+}

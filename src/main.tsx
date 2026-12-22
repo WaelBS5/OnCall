@@ -34,6 +34,7 @@ import "./styles.css";
 
 import { cue, soundEnabled, toggleSound } from "./sound";
 import { Profile } from "./Profile";
+import { Shift } from "./Shift";
 validate(library);
 const startLabel = (a: Attempt | null) =>
   a?.result ? "View result" : a ? "Resume" : "Investigate";
@@ -101,6 +102,7 @@ function App() {
     [practice, setPractice] = useState(false),
     [help, setHelp] = useState(false);
   const [a, setAttempt] = useState<Attempt | null>(null);
+  const [shift, setShift] = useState(false);
   const [profile, setProfile] = useState(false);
   const [archive, setArchive] = useState(false);
   const [, refresh] = useState(0);
@@ -130,6 +132,7 @@ function App() {
   const c = library.find((x) => x.id === a?.id) || incident;
   const wins = streak(date, (d) => load(d));
   function home(p = false, history = false) {
+    setShift(false);
     setProfile(false);
     setArchive(history);
     setDate(utc());
@@ -143,6 +146,7 @@ function App() {
       home(practice);
       return;
     }
+    setShift(false);
     setProfile(false);
     const training = !!historical || practice;
     setPractice(training);
@@ -182,7 +186,9 @@ function App() {
           Storage unavailable. Progress lasts only until reload.
         </div>
       )}
-      {a && !a.result ? (
+      {shift ? (
+        <Shift date={date} exit={() => home()} help={() => setHelp(true)} />
+      ) : a && !a.result ? (
         <Workspace
           a={a}
           c={c}
@@ -221,6 +227,14 @@ function App() {
                   }}
                 >
                   Profile
+                </button>
+                <button
+                  onClick={() => {
+                    home();
+                    setShift(true);
+                  }}
+                >
+                  Shift
                 </button>
               </nav>
               <button

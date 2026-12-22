@@ -212,3 +212,28 @@ test("profile counts genuine daily results, breaks runs on gaps", async () => {
     [1, 2, 3, 3, 240, 3],
   );
 });
+test("shift enforces ten shared credits, distinct games, recovery and best", async () => {
+  const { newShift, restoreShift, updateShift, remaining, finished, total } =
+    await import("../src/shift.ts");
+  const { lookup } = await import("../src/incidents.ts");
+  let s = newShift(today);
+  assert.equal(new Set(s.attempts.map((a) => a.id)).size, 3);
+  for (let i = 0; i < 3; i++) {
+    const a = s.attempts[i],
+      g = lookup(a.id);
+    for (const q of g.queries) s = updateShift(s, i, ["open", q[0]]);
+    s = updateShift(s, i, ["cause", g.cause]);
+    s = updateShift(s, i, ["fix", g.fix]);
+    s = updateShift(s, i, ["submit"]);
+    assert.deepEqual(restoreShift(JSON.stringify(s), today), s);
+  }
+  assert.equal(remaining(s), 0);
+  assert.deepEqual(
+    s.attempts.map((a) => a.opened.length),
+    [6, 4, 0],
+  );
+  assert.ok(finished(s));
+  assert.equal(total(s), 240);
+  assert.equal(s.best, 240);
+  assert.equal(restoreShift("broken", today), null);
+});

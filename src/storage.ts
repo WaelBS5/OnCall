@@ -36,3 +36,20 @@ export function save(a: Attempt) {
     temporary = true;
   }
 }
+export function readExtra(k: string) {
+  try {
+    if (!temporary) return localStorage.getItem(k);
+  } catch {
+    temporary = true;
+  }
+  return memory.get(k) ?? null;
+}
+export function writeExtra(k: string, state: unknown) {
+  const raw = JSON.stringify(state);
+  memory.set(k, raw);
+  try {
+    localStorage.setItem(k, raw);
+  } catch {
+    temporary = true;
+  }
+}

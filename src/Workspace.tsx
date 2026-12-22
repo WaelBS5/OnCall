@@ -115,10 +115,12 @@ function Topology({
 export function Workspace({
   a,
   c,
+  shared,
   dispatch,
   back,
   help,
 }: Props & {
+  shared?: number;
   dispatch: (m: Move) => void;
   back: () => void;
   help: () => void;
@@ -127,6 +129,7 @@ export function Workspace({
     [detail, setDetail] = useState(""),
     [diagnose, setDiagnose] = useState(false);
   const [service, setService] = useState("");
+  const exhausted = a.opened.length === limit || shared === 0;
   const journal = filter === "Journal";
   const journalButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -174,11 +177,19 @@ export function Workspace({
           <button className="icon" onClick={back} aria-label="Back">
             <ArrowLeft />
           </button>
-          <strong>{label(a)}</strong>
+          <strong>
+            {shared === undefined ? label(a) : "Shift · " + shared + " left"}
+          </strong>
           <button className="icon" onClick={help} aria-label="How to Play">
             <CircleHelp size={19} />
           </button>
-          <Budget used={a.opened.length} />
+          {shared === undefined ? (
+            <Budget used={a.opened.length} />
+          ) : (
+            <small className="amber">
+              {Math.min(shared, 6 - a.opened.length)} here
+            </small>
+          )}
           <button
             className="primary"
             title="Diagnose (D)"
@@ -219,6 +230,7 @@ export function Workspace({
             <Topology c={c} selected={service} inspect={inspect} />
           </div>
           <p className="hint">
+            {shared !== undefined ? "Shift pool: " + shared + " credits. " : ""}
             Reveal up to six clues, diagnose the cause, then choose a fix. Pin
             findings and cite up to two in your diagnosis. Rereading is free.
           </p>
@@ -288,7 +300,7 @@ export function Workspace({
             </button>
           )}
           <div role="status">
-            {a.opened.length === limit
+            {exhausted
               ? "No credits left. Review your journal or diagnose."
               : !items.length
                 ? "Your revealed clues will appear here."
@@ -301,7 +313,7 @@ export function Workspace({
             return (
               <div id={"query-" + id} key={id} className="query">
                 <button
-                  disabled={!read && a.opened.length === limit}
+                  disabled={!read && exhausted}
                   aria-expanded={expanded}
                   onClick={(e) => {
                     if (!read) dispatch(["open", id]);

@@ -13,10 +13,12 @@ import { Budget, label, Modal, type Props } from "./shared";
 export function Results({
   a,
   c,
+  shift,
   wins,
   home,
   reset,
 }: Props & {
+  shift?: boolean;
   wins: number;
   home: (practice?: boolean) => void;
   reset: () => void;
@@ -42,7 +44,7 @@ export function Results({
   return (
     <main className="results wrap">
       <div className="eyebrow">
-        {label(a)} · {c.title}
+        {shift ? "Shift" : label(a)} · {c.title}
       </div>
       <h1 className={win ? "good" : r.points ? "amber" : "bad"}>
         {win ? <ShieldCheck /> : <Siren />}
@@ -115,36 +117,46 @@ export function Results({
           <p>{c.follow}</p>
         </section>
         <aside>
-          <div className="card">
-            <h3>Share result</h3>
-            <pre tabIndex={0}>{text}</pre>
-            <button className="primary" onClick={copy}>
-              <Copy size={17} />
-              Copy result
+          {shift ? (
+            <button className="primary" onClick={() => home()}>
+              Back to shift
             </button>
-            <button
-              onClick={() => {
-                try {
-                  downloadCard(a);
-                } catch {
-                  setMessage("Image unavailable. Copy the text above instead.");
-                }
-              }}
-            >
-              <Download size={17} />
-              Save scorecard
-            </button>
-            <div role="status">{message}</div>
-          </div>
-          <p>{wins} day streak · New daily at 00:00 UTC</p>
-          <button onClick={() => home(true)}>
-            Practice incidents <ArrowRight size={16} />
-          </button>
-          {a.practice && (
-            <button onClick={() => setConfirm(true)}>
-              <RotateCcw size={16} />
-              Replay
-            </button>
+          ) : (
+            <>
+              <div className="card">
+                <h3>Share result</h3>
+                <pre tabIndex={0}>{text}</pre>
+                <button className="primary" onClick={copy}>
+                  <Copy size={17} />
+                  Copy result
+                </button>
+                <button
+                  onClick={() => {
+                    try {
+                      downloadCard(a);
+                    } catch {
+                      setMessage(
+                        "Image unavailable. Copy the text above instead.",
+                      );
+                    }
+                  }}
+                >
+                  <Download size={17} />
+                  Save scorecard
+                </button>
+                <div role="status">{message}</div>
+              </div>
+              <p>{wins} day streak · New daily at 00:00 UTC</p>
+              <button onClick={() => home(true)}>
+                Practice incidents <ArrowRight size={16} />
+              </button>
+              {a.practice && (
+                <button onClick={() => setConfirm(true)}>
+                  <RotateCcw size={16} />
+                  Replay
+                </button>
+              )}
+            </>
           )}
         </aside>
       </div>
