@@ -27,15 +27,19 @@ export function Results({
     [confirm, setConfirm] = useState(false);
   const r = a.result!,
     win = r.cause && r.fix;
+  const challenge = a.archive || (!a.practice ? a.date : null);
+  const link = challenge
+    ? location.origin + location.pathname + "?challenge=" + challenge
+    : "";
   const text = share(
     a,
     ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
       ? ""
-      : location.origin,
+      : link || location.origin,
   );
-  async function copy() {
+  async function copy(value: string) {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(value);
       setMessage("Copied to clipboard.");
     } catch {
       setMessage("Copy unavailable. Select the text above to copy manually.");
@@ -126,7 +130,7 @@ export function Results({
               <div className="card">
                 <h3>Share result</h3>
                 <pre tabIndex={0}>{text}</pre>
-                <button className="primary" onClick={copy}>
+                <button className="primary" onClick={() => copy(text)}>
                   <Copy size={17} />
                   Copy result
                 </button>
@@ -144,7 +148,15 @@ export function Results({
                   <Download size={17} />
                   Save scorecard
                 </button>
+                {link && (
+                  <button onClick={() => copy(link)}>
+                    Copy challenge link
+                  </button>
+                )}
                 <div role="status">{message}</div>
+                {message.startsWith("Copy unavailable") && link && (
+                  <pre tabIndex={0}>{link}</pre>
+                )}
               </div>
               <p>{wins} day streak · New daily at 00:00 UTC</p>
               <button onClick={() => home(true)}>
@@ -161,7 +173,7 @@ export function Results({
         </aside>
       </div>
       {confirm && (
-        <Modal title="Reset practice?" close={() => setConfirm(false)}>
+        <Modal title="Reset replay?" close={() => setConfirm(false)}>
           <p>
             You’ve seen the solution. This replaces your practice result and
             leaves daily history intact.

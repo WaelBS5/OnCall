@@ -1025,3 +1025,14 @@ progress {
   margin: 28px 0;
   color: var(--amber);
 }
+button.tutorial {
+  margin-top: 16px;
+  color: var(--amber);
+}
+.lesson button {
+  margin: 12px 0;
+  width: 100%;
+}
+.lesson p {
+  margin: 13px 0;
+}

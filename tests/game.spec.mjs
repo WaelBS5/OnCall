@@ -39,12 +39,12 @@ for (const width of [1440, 375]) {
       await btn(p, "Investigate").press("Enter");
       await fit(p);
       await btn(p, "Logs").click();
-      await p.locator(".query button").last().click();
+      await p.locator(".query > button:first-child").last().click();
       await btn(p, "All").click();
-      await p.locator(".query button").nth(3).click();
-      await p.locator(".query button").nth(5).click();
+      await p.locator(".query > button:first-child").nth(3).click();
+      await p.locator(".query > button:first-child").nth(5).click();
       await btn(p, "Journal (3)").click();
-      await p.locator(".query button").first().click();
+      await p.locator(".query > button:first-child").first().click();
       await expect(p.locator("pre")).toContainText("PoolAcquireTimeout");
       await expect(p.locator(".budget")).toContainText("3/6");
       await btn(p, "Diagnose").click();
@@ -84,7 +84,7 @@ for (const width of [1440, 375]) {
       ]) {
         await p.locator(".incident button").nth(index).click();
         await fit(p);
-        await p.locator(".query button").first().click();
+        await p.locator(".query > button:first-child").first().click();
         await submit(p, cause, fix);
         await expect(p.locator("h1")).toHaveText("Resolved");
         await btn(p, "Replay").click();
@@ -107,8 +107,11 @@ test("failure after exhaustion, revisions and clipboard fallback", async ({
     Object.defineProperty(navigator, "clipboard", { value: undefined }),
   );
   await btn(p, "Investigate").click();
-  for (let i = 0; i < 6; i++) await p.locator(".query button").nth(i).click();
-  await expect(p.locator(".query button:disabled")).toHaveCount(2);
+  for (let i = 0; i < 6; i++)
+    await p.locator(".query > button:first-child").nth(i).click();
+  await expect(p.locator(".query > button:first-child:disabled")).toHaveCount(
+    2,
+  );
   await btn(p, "Diagnose").click();
   await p.locator("input[name=cause]").nth(1).check();
   await p.locator("input[name=fix]").first().check();
@@ -126,7 +129,7 @@ test("failure after exhaustion, revisions and clipboard fallback", async ({
   await expect(p.locator(".score strong")).toHaveText("0/100");
   await btn(p, "Copy result").click();
   await expect(p.getByRole("status")).toContainText("manually");
-  await expect(p.locator("pre")).toContainText("6/6");
+  await expect(p.locator("aside pre").first()).toContainText("6/6");
   await fit(p);
 });
 test("overnight attempt is bound to the old day", async ({ page: p }) => {
@@ -150,7 +153,7 @@ test("storage unavailable still allows a session and warns on reload risk", asyn
   await p.reload();
   await expect(p.getByRole("alert")).toContainText("until reload");
   await btn(p, "Investigate").click();
-  await p.locator(".query button").first().click();
+  await p.locator(".query > button:first-child").first().click();
   await btn(p, "Back").click();
   await btn(p, "Resume").click();
   await submit(p, 1, 1);
@@ -165,7 +168,7 @@ test("two tabs share reveals and final result", async ({
   const other = await context.newPage();
   await other.goto("/");
   await btn(other, "Resume").click();
-  await p.locator(".query button").first().click();
+  await p.locator(".query > button:first-child").first().click();
   await expect(other.locator(".budget")).toContainText("5/6");
   await submit(other, 0, 2);
   await expect(p.locator("h1")).toHaveText("Mitigation only");
@@ -186,7 +189,90 @@ test("sound is opt-in and shortcuts cannot spend credits or bypass review", asyn
   await expect(btn(p, "Review")).toBeDisabled();
   await p.keyboard.press("Escape");
   await expect(p.locator(".budget")).toContainText("6/6");
-  await p.locator(".query button").first().click();
+  await p.locator(".query > button:first-child").first().click();
   await submit(p, 1, 2);
   await expect(p.locator("h1")).toHaveText("Resolved");
+});
+test("inspect nodes, pin evidence, revisit timeline and complete tutorial", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 375, height: 740 });
+  await btn(p, "Play a quick tutorial").click();
+  for (const query of [
+    /Read dispatch/,
+    /Payments are down/,
+    /Dispatch is paused/,
+    /Cite dispatch/,
+    /Resume dispatch/,
+    /Back to daily/,
+  ])
+    await btn(p, query).click();
+  await btn(p, "Investigate").click();
+  await p.locator(".node").filter({ hasText: "Checkout" }).click();
+  await expect(p.locator(".budget")).toContainText("6/6");
+  await expect(p.locator(".query")).toHaveCount(5);
+  await btn(p, /Follow a slow checkout/).click();
+  await btn(p, "Pin evidence").click();
+  await p.reload();
+  await btn(p, "Resume").click();
+  await p.locator(".trail button").click();
+  await expect(btn(p, "Unpin")).toBeVisible();
+  await expect(p.locator(".budget")).toContainText("5/6");
+  await fit(p);
+});
+test("challenge links reject future cases, archive and profile isolate history", async ({
+  page: p,
+  context,
+}) => {
+  await p.clock.setFixedTime(new Date("2027-01-03T11:00:00Z"));
+  await p.goto("/?challenge=2027-01-04");
+  await expect(p.getByRole("status")).toContainText("unavailable");
+  await p.goto("/?challenge=2027-01-03");
+  await submit(p, 0, 0);
+  await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+  await btn(p, "Copy challenge link").click();
+  expect(await p.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /challenge=2027-01-03$/,
+  );
+  await btn(p, "Profile").click();
+  await expect(p.locator(".statGrid strong").nth(2)).toHaveText("1");
+  await btn(p, "Previous month").click();
+  await btn(p, /2026-12-22/).click();
+  await expect(p.locator("h1")).toHaveText("The Phantom Timeout");
+  await submit(p, 1, 2);
+  await btn(p, "Copy challenge link").click();
+  const url = await p.evaluate(() => navigator.clipboard.readText());
+  expect(url).toMatch(/challenge=2026-12-22$/);
+  await p.goto(url);
+  await expect(p.locator(".results h1")).toHaveText("Resolved");
+  await btn(p, "Profile").click();
+  await expect(p.locator(".statGrid strong").nth(2)).toHaveText("1");
+  await btn(p, "Archive").click();
+  await expect(p.locator(".incident")).toHaveCount(12);
+  await btn(p, "Daily").click();
+  await expect(btn(p, "View result")).toBeVisible();
+});
+test("shift can resume, spend, finish and retain best without daily progress", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 375, height: 740 });
+  await btn(p, "Shift").click();
+  await btn(p, "Start shift").click();
+  await fit(p);
+  await p.locator(".incident button").first().click();
+  await p.locator(".query button").first().click();
+  await p.reload();
+  await btn(p, "Shift").click();
+  await expect(p.locator(".statGrid strong").first()).toHaveText("9/10");
+  for (let i = 0; i < 3; i++) {
+    await p.locator(".incident button").nth(i).click();
+    await submit(p, 0, 0);
+    if (i < 2) await btn(p, "Back to shift").click();
+  }
+  await expect(p.locator("h1")).toHaveText("End of shift");
+  const best = await p.locator(".statGrid strong").last().innerText();
+  await btn(p, "New shift").click();
+  await expect(p.locator(".statGrid strong").last()).toHaveText(best);
+  await btn(p, "Back to daily").click();
+  await expect(btn(p, "Investigate")).toBeVisible();
 });

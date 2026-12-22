@@ -38,14 +38,18 @@ export function downloadCard(a: Attempt) {
   ctx.lineJoin = "round";
   ctx.stroke(new Path2D("M64 74h13l6 -18 13 34 8 -16h14"));
   text("ONCALL", 130, 85, 32, white, true);
-  const name = a.practice ? "Practice" : "Daily #" + daily(a.date).number;
+  const name = a.archive
+    ? "Archive #" + daily(a.archive).number
+    : a.practice
+      ? "Practice"
+      : "Daily #" + daily(a.date).number;
   text(name.toUpperCase(), 64, 176, 26, amber);
   text(
     result.outcome,
     60,
     254,
     58,
-    result.points >= 90 ? mint : result.points ? amber : red,
+    result.cause && result.fix ? mint : result.points ? amber : red,
     true,
   );
   text(String(result.points), 60, 372, 104, white, true);
@@ -71,6 +75,14 @@ export function downloadCard(a: Attempt) {
     text(title, x, 518, 23, muted);
     text(ok ? "Correct" : "Incorrect", x, 572, 32, ok ? mint : red, true);
   }
+  text(
+    a.version === 2 ? "EVIDENCE  +" + result.bonus + " / 20" : "CLASSIC  V1",
+    64,
+    425,
+    22,
+    amber,
+  );
+  text(a.archive || a.date, 900, 425, 22, white);
   const link = document.createElement("a");
   link.download = "OnCall-" + name.replace(" #", "-") + ".png";
   link.href = image.toDataURL("image/png");

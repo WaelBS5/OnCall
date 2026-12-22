@@ -35,6 +35,8 @@ import "./styles.css";
 import { cue, soundEnabled, toggleSound } from "./sound";
 import { Profile } from "./Profile";
 import { Shift } from "./Shift";
+import { Tutorial } from "./Tutorial";
+import { published } from "./engine";
 validate(library);
 const startLabel = (a: Attempt | null) =>
   a?.result ? "View result" : a ? "Resume" : "Investigate";
@@ -102,6 +104,22 @@ function App() {
     [practice, setPractice] = useState(false),
     [help, setHelp] = useState(false);
   const [a, setAttempt] = useState<Attempt | null>(null);
+  const [tutorial, setTutorial] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("challenge")) return;
+    const challenge = published(url.searchParams.get("challenge"), date);
+    url.searchParams.delete("challenge");
+    history.replaceState(null, "", url);
+    if (challenge)
+      start(
+        daily(challenge).incident,
+        false,
+        challenge === date ? undefined : challenge,
+      );
+    else setNotice("This challenge is unavailable. Try today’s incident.");
+  }, []);
   const [shift, setShift] = useState(false);
   const [profile, setProfile] = useState(false);
   const [archive, setArchive] = useState(false);
@@ -134,6 +152,7 @@ function App() {
   function home(p = false, history = false) {
     setShift(false);
     setProfile(false);
+    setNotice("");
     setArchive(history);
     setDate(utc());
     setPractice(p);
@@ -297,6 +316,11 @@ function App() {
             </main>
           ) : (
             <main>
+              {notice && (
+                <p role="status" className="wrap">
+                  {notice}
+                </p>
+              )}
               <section className="hero">
                 <Sky />
                 <div className="wrap">
@@ -320,8 +344,16 @@ function App() {
                   <p>
                     {practice
                       ? "Explore other scenarios without risking your daily streak."
-                      : "Investigate the signals, find the root cause, and restore service in six moves or fewer."}
+                      : "A daily deduction game. Inspect six clues, find the root cause and choose a fix."}
                   </p>
+                  {!practice && (
+                    <button
+                      className="plain tutorial"
+                      onClick={() => setTutorial(true)}
+                    >
+                      Play a quick tutorial <ArrowRight size={16} />
+                    </button>
+                  )}
                 </div>
               </section>
               <div className={"wrap landing" + (practice ? " archive" : "")}>
@@ -399,6 +431,7 @@ function App() {
           )}
         </>
       )}
+      {tutorial && <Tutorial close={() => setTutorial(false)} />}
       {help && (
         <Modal title="How to Play" close={() => setHelp(false)}>
           <Help />

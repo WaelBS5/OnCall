@@ -221,7 +221,12 @@ export function streak(today: string, load: (date: string) => Attempt | null) {
 export function share(a: Attempt, origin = "") {
   const r = a.result!;
   return [
-    "OnCall · " + (a.practice ? "Practice" : "Daily #" + daily(a.date).number),
+    "OnCall · " +
+      (a.archive
+        ? "Archive #" + daily(a.archive).number
+        : a.practice
+          ? "Practice"
+          : "Daily #" + daily(a.date).number),
     r.outcome.toUpperCase() + " — " + r.points + "/100",
     "Investigation: " + a.opened.length + "/6",
     "Diagnosis " +
@@ -233,4 +238,15 @@ export function share(a: Attempt, origin = "") {
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+export function published(value: string | null, today: string) {
+  return value &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    value >= epoch &&
+    value <= today &&
+    Number.isFinite(Date.parse(value)) &&
+    utc(Date.parse(value)) === value
+    ? value
+    : null;
 }
