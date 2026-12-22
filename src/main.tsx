@@ -11,6 +11,7 @@ import {
   CircleHelp,
   Copy,
   Database,
+  Download,
   FileText,
   Flame,
   GitBranch,
@@ -42,6 +43,7 @@ import {
   type Move,
 } from "./engine";
 import { load, save, temporary } from "./storage";
+import { downloadCard } from "./scorecard";
 import Sky from "./Sky";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
@@ -703,6 +705,18 @@ function Results({
             <button className="primary" onClick={copy}>
               <Copy size={17} />
               Copy result
+            </button>
+            <button
+              onClick={() => {
+                try {
+                  downloadCard(a);
+                } catch {
+                  setMessage("Image unavailable. Copy the text above instead.");
+                }
+              }}
+            >
+              <Download size={17} />
+              Save scorecard
             </button>
             <div role="status">{message}</div>
           </div>

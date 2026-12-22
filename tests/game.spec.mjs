@@ -65,6 +65,11 @@ for (const width of [1440, 375]) {
       expect(await p.evaluate(() => navigator.clipboard.readText())).toContain(
         "RESOLVED — 95/100",
       );
+      const download = p.waitForEvent("download");
+      await btn(p, "Save scorecard").click();
+      const png = await download;
+      expect(png.suggestedFilename()).toBe("OnCall-Daily-001.png");
+      await png.saveAs(test.info().outputPath("scorecard.png"));
       await btn(p, "Practice incidents").click();
       await expect(p.getByText("The Phantom Timeout")).toHaveCount(0);
       for (const [index, cause, fix] of [
