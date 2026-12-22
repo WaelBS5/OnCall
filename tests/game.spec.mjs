@@ -327,3 +327,34 @@ test("all scheduled cases support mobile inspection, citations and a full solve"
     await fit(p);
   }
 });
+test("training packs and timed drill preserve the deadline across reloads", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 375, height: 760 });
+  await p.goto("/?editor");
+  await expect(p.getByRole("textbox")).toHaveCount(0);
+  await btn(p, "Practice").click();
+  for (const name of ["Data", "Releases", "Capacity"]) {
+    await btn(p, name).click();
+    await expect(p.locator(".incident")).toHaveCount(3);
+    await fit(p);
+  }
+  await btn(p, "10-minute drill").click();
+  await btn(p, "Start timer").click();
+  await expect(p.locator(".bar strong")).toHaveText("10:00");
+  await p.locator(".query button").first().click();
+  await p.clock.setFixedTime(new Date("2026-12-23T00:04:30Z"));
+  await p.reload();
+  await btn(p, "Practice").click();
+  await btn(p, "10-minute drill").click();
+  await expect(p.locator(".bar strong")).toHaveText("05:00");
+  await expect(p.locator(".budget")).toContainText("5/6");
+  await btn(p, "Diagnose").click();
+  await p.clock.setFixedTime(new Date("2026-12-23T00:09:30Z"));
+  await expect(p.locator("h1")).toHaveText("Time’s up");
+  await btn(p, "Try another drill").click();
+  await submit(p, 0, 0);
+  await btn(p, "Back to practice").click();
+  await btn(p, "Profile").click();
+  await expect(p.locator(".statGrid strong").nth(2)).toHaveText("0");
+});

@@ -116,11 +116,13 @@ function Topology({
 export function Workspace({
   a,
   c,
+  clock,
   shared,
   dispatch,
   back,
   help,
 }: Props & {
+  clock?: string;
   shared?: number;
   dispatch: (m: Move) => void;
   back: () => void;
@@ -179,7 +181,8 @@ export function Workspace({
             <ArrowLeft />
           </button>
           <strong>
-            {shared === undefined ? label(a) : "Shift · " + shared + " left"}
+            {clock ??
+              (shared === undefined ? label(a) : "Shift · " + shared + " left")}
           </strong>
           <button className="icon" onClick={help} aria-label="How to Play">
             <CircleHelp size={19} />
@@ -369,6 +372,7 @@ export function Workspace({
       </main>
       {diagnose && (
         <Diagnosis
+          clock={clock}
           a={a}
           c={c}
           dispatch={dispatch}
@@ -379,17 +383,24 @@ export function Workspace({
   );
 }
 function Diagnosis({
+  clock,
   a,
   c,
   dispatch,
   close,
-}: Props & { dispatch: (m: Move) => void; close: () => void }) {
+}: Props & { clock?: string; dispatch: (m: Move) => void; close: () => void }) {
   const [review, setReview] = useState(false);
   const fields = ["cause", "fix"] as const;
   return (
     <Modal
       key={String(review)}
-      title={review ? "Confirm response" : "Diagnose incident"}
+      title={
+        clock
+          ? (review ? "Confirm · " : "Diagnose · ") + clock
+          : review
+            ? "Confirm response"
+            : "Diagnose incident"
+      }
       close={close}
     >
       {fields.map((field, i) => {

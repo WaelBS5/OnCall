@@ -43,6 +43,7 @@ if (import.meta.env.DEV) validate(library);
 const screens = {
   Workspace: () => import("./Workspace"),
   Results: () => import("./Results"),
+  Timed: () => import("./Timed"),
   Shift: () => import("./Shift"),
   Profile: () => import("./Profile"),
   Tutorial: () => import("./Tutorial"),
@@ -53,6 +54,7 @@ const Workspace = lazy(() =>
 const Results = lazy(() =>
   screens.Results().then((m) => ({ default: m.Results })),
 );
+const Timed = lazy(() => screens.Timed().then((m) => ({ default: m.Timed })));
 const Shift = lazy(() => screens.Shift().then((m) => ({ default: m.Shift })));
 const Profile = lazy(() =>
   screens.Profile().then((m) => ({ default: m.Profile })),
@@ -151,6 +153,7 @@ function App() {
     else setNotice("This challenge is unavailable. Try today’s incident.");
   }, []);
   const [pack, setPack] = useState("All");
+  const [timed, setTimed] = useState(false);
   const [shift, setShift] = useState(false);
   const [profile, setProfile] = useState(false);
   const [archive, setArchive] = useState(false);
@@ -181,6 +184,7 @@ function App() {
   const c = library.find((x) => x.id === a?.id) || incident;
   const wins = streak(date, (d) => load(d));
   function home(p = false, history = false) {
+    setTimed(false);
     setShift(false);
     setProfile(false);
     setNotice("");
@@ -197,6 +201,7 @@ function App() {
       home(practice);
       return;
     }
+    setTimed(false);
     setShift(false);
     setProfile(false);
     const training = !!historical || practice;
@@ -237,7 +242,9 @@ function App() {
           Storage unavailable. Progress lasts only until reload.
         </div>
       )}
-      {shift ? (
+      {timed ? (
+        <Timed exit={() => home(true)} help={() => setHelp(true)} />
+      ) : shift ? (
         <Shift date={date} exit={() => home()} help={() => setHelp(true)} />
       ) : a && !a.result ? (
         <Workspace
@@ -401,6 +408,15 @@ function App() {
                       </button>
                     ))}
                   </div>
+                  <button
+                    className="amber"
+                    onClick={() => {
+                      setTimed(true);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    10-minute drill
+                  </button>
                 </div>
               )}
               <div className={"wrap landing" + (practice ? " archive" : "")}>
@@ -493,8 +509,12 @@ function App() {
   );
 }
 
+const Editor =
+  import.meta.env.DEV && new URLSearchParams(location.search).has("editor")
+    ? lazy(() => import("./Editor"))
+    : null;
 createRoot(document.getElementById("root")!).render(
   <Suspense fallback={<p role="status">Opening console…</p>}>
-    <App />
+    {Editor ? <Editor /> : <App />}
   </Suspense>,
 );

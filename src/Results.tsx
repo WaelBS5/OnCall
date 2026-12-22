@@ -13,11 +13,15 @@ import { Budget, label, Modal, type Props } from "./shared";
 export function Results({
   a,
   c,
+  editor,
+  drill,
   shift,
   wins,
   home,
   reset,
 }: Props & {
+  editor?: boolean;
+  drill?: string;
   shift?: boolean;
   wins: number;
   home: (practice?: boolean) => void;
@@ -48,7 +52,14 @@ export function Results({
   return (
     <main className="results wrap">
       <div className="eyebrow">
-        {shift ? "Shift" : label(a)} · {c.title}
+        {editor
+          ? "Draft"
+          : drill
+            ? "Drill · " + drill + " left"
+            : shift
+              ? "Shift"
+              : label(a)}{" "}
+        · {c.title}
       </div>
       <h1 className={win ? "good" : r.points ? "amber" : "bad"}>
         {win ? <ShieldCheck /> : <Siren />}
@@ -121,9 +132,16 @@ export function Results({
           <p>{c.follow}</p>
         </section>
         <aside>
-          {shift ? (
+          {drill ? (
+            <>
+              <button className="primary" onClick={reset}>
+                New drill
+              </button>
+              <button onClick={() => home()}>Back to practice</button>
+            </>
+          ) : shift ? (
             <button className="primary" onClick={() => home()}>
-              Back to shift
+              {editor ? "Back to editor" : "Back to shift"}
             </button>
           ) : (
             <>

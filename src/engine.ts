@@ -52,6 +52,23 @@ export function validate(data: Incident[]) {
         : ["0-1", "1-2", "2-3", "2-4"];
     const edges = c.edges.map(([a, b]) => a + "-" + b).sort();
     if (
+      !["Junior", "Mid-level", "Senior", "Staff"].includes(c.level) ||
+      !c.discipline.trim() ||
+      ![1, 2].includes(c.severity) ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(c.time) ||
+      !c.nodes.every(
+        ([name, status]) =>
+          name.trim() && ["Healthy", "Degraded", "Busy"].includes(status),
+      ) ||
+      !c.metrics.every(([name, value]) => name.trim() && value.trim()) ||
+      !c.queries.every(
+        (q) =>
+          q.length === 5 &&
+          ["Logs", "Metrics", "Traces", "Deployments"].includes(q[1]),
+      ) ||
+      ![...c.causes, ...c.fixes].every(
+        (o) => o.length === 3 && typeof o[2] === "string",
+      ) ||
       c.key.length < 2 ||
       !unique(c.key) ||
       !c.key.every((id) => c.queries.some((q) => q[0] === id)) ||
