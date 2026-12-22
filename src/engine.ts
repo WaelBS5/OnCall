@@ -19,20 +19,36 @@ export function validate(data: Incident[]) {
   if (!data.length || !unique(data.map((c) => c.id)))
     throw Error("Invalid pool");
   for (const c of data) {
-    const valid = (options: string[][], n: number, answer?: string) =>
+    const validOptions = (
+      options: Incident["causes"],
+      n: number,
+      answer: string,
+    ) =>
       options.length === n &&
-      unique(options.map((o) => o[0])) &&
-      options.every((o) => o[1] && (o[0] === answer || o.at(-1)?.trim())) &&
-      (answer === undefined || options.some((o) => o[0] === answer));
+      unique(options.map(([id]) => id)) &&
+      unique(options.map(([, label]) => label)) &&
+      options.every(([id, , reason]) => id === answer || reason.trim()) &&
+      options.some(([id]) => id === answer);
+    // The map supports a four-service chain and a fifth service off node 2.
+    const expectedEdges =
+      c.nodes.length === 4
+        ? ["0-1", "1-2", "2-3"]
+        : ["0-1", "1-2", "2-3", "2-4"];
+    const edges = c.edges.map(([a, b]) => a + "-" + b).sort();
     if (
-      !valid(c.queries, 8) ||
-      !valid(c.causes, 5, c.cause) ||
-      !valid(c.fixes, 4, c.fix) ||
+      c.queries.length !== 8 ||
+      !unique(c.queries.map(([id]) => id)) ||
+      !unique(c.queries.map((q) => q[3])) ||
+      !c.queries.every((q) => q.every((value) => value.trim())) ||
+      !validOptions(c.causes, 5, c.cause) ||
+      !validOptions(c.fixes, 4, c.fix) ||
       !unique(c.nodes.map((n) => n[0])) ||
-      c.nodes.length < 4 ||
-      c.nodes.length > 7 ||
-      !c.edges.every(([a, b]) => a !== b && c.nodes[a] && c.nodes[b]) ||
-      new Set(c.edges.flat()).size !== c.nodes.length
+      ![4, 5].includes(c.nodes.length) ||
+      edges.join() !== expectedEdges.join() ||
+      c.metrics.length !== 3 ||
+      ![c.brief, c.company, c.time, c.title, c.explanation, c.follow].every(
+        (value) => value.trim(),
+      )
     )
       throw Error("Invalid incident " + c.id);
   }

@@ -29,6 +29,11 @@ test("content integrity and rejection of broken references", () => {
     (g) => (g.fix = "unknown"),
     (g) => g.edges.push([0, 8]),
     (g) => g.nodes.pop(),
+    (g) => (g.edges[0] = [1, 0]),
+    (g) => (g.queries[0][3] = ""),
+    (g) => (g.queries[1][0] = g.queries[0][0]),
+    (g) => (g.fixes[1][1] = g.fixes[0][1]),
+    (g) => g.metrics.pop(),
   ]) {
     const bad = structuredClone(c);
     edit(bad);
