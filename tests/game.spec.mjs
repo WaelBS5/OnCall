@@ -182,6 +182,7 @@ test("sound is opt-in and shortcuts cannot spend credits or bypass review", asyn
   await btn(p, "Sound cues: Off").click();
   await p.keyboard.press("Escape");
   await btn(p, "Investigate").click();
+  await expect(btn(p, "Journal (0)")).toBeVisible();
   await p.keyboard.press("j");
   await expect(btn(p, "All queries")).toBeVisible();
   await p.keyboard.press("j");
@@ -275,4 +276,54 @@ test("shift can resume, spend, finish and retain best without daily progress", a
   await expect(p.locator(".statGrid strong").last()).toHaveText(best);
   await btn(p, "Back to daily").click();
   await expect(btn(p, "Investigate")).toBeVisible();
+});
+test("all scheduled cases support mobile inspection, citations and a full solve", async ({
+  page: p,
+}) => {
+  test.setTimeout(240000);
+  await p.setViewportSize({ width: 375, height: 720 });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  for (const [i, c] of cases.entries()) {
+    const day = new Date(Date.UTC(2026, 11, 22 + i, 12));
+    await p.clock.setFixedTime(day);
+    await p.goto("/");
+    await expect(p.locator(".incident h2")).toHaveText(c.title);
+    await btn(p, "Investigate").click();
+    await fit(p);
+    await expect(p.locator(".node")).toHaveCount(c.nodes.length);
+    for (const node of await p.locator(".node").all()) {
+      await node.click();
+      expect(await p.locator(".query").count(), c.id).toBeGreaterThan(0);
+    }
+    await btn(p, "All").click();
+    const metric =
+      c.queries.find((q) => q[0] === "impact") ||
+      c.queries.find((q) => q[1] === "Metrics");
+    await p
+      .locator("#query-" + metric[0] + " > button")
+      .first()
+      .click();
+    await fit(p);
+    for (const id of c.key.slice(0, 2))
+      await p
+        .locator("#query-" + id + " > button")
+        .first()
+        .click();
+    await btn(p, "Diagnose").click();
+    for (const field of ["cause", "fix"]) {
+      const options = field === "cause" ? c.causes : c.fixes;
+      await p
+        .locator("input[name=" + field + "]")
+        .nth(options.findIndex((o) => o[0] === c[field]))
+        .check();
+    }
+    const boxes = p.getByRole("checkbox");
+    const count = await boxes.count();
+    await boxes.nth(count - 1).check();
+    await boxes.nth(count - 2).check();
+    await btn(p, "Review").click();
+    await btn(p, "Submit response").click();
+    await expect(p.locator(".score strong")).toHaveText("100/100");
+    await fit(p);
+  }
 });
