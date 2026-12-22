@@ -1,9 +1,13 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { TriangleAlert, X } from "lucide-react";
 import { daily, limit, type Attempt } from "./engine";
 import type { Incident } from "./incidents";
 export const label = (a: Attempt) =>
-  a.practice ? "Practice" : "Daily #" + daily(a.date).number;
+  a.archive
+    ? "Archive #" + daily(a.archive).number
+    : a.practice
+      ? "Practice"
+      : "Daily #" + daily(a.date).number;
 export function Modal({
   title,
   close,
@@ -14,7 +18,7 @@ export function Modal({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!;
     el.showModal();
     return () => el.close();

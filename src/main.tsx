@@ -1,18 +1,17 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
   CalendarDays,
   CircleHelp,
   Flame,
-  Layers,
-  Radio,
   Search,
   Target,
   Wrench,
 } from "lucide-react";
 import {
   daily,
+  datesThrough,
   fresh,
   move,
   streak,
@@ -21,18 +20,54 @@ import {
   type Attempt,
   type Move,
 } from "./engine";
-import { cases, type Incident } from "./incidents";
+import {
+  library,
+  packs,
+  practiceCases,
+  cases,
+  type Incident,
+} from "./incidents";
 import { Modal, Severity } from "./shared";
-import { Workspace } from "./Workspace";
-import { Results } from "./Results";
+
 import { load, save, temporary } from "./storage";
 import Sky from "./Sky";
-import "@fontsource-variable/inter/index.css";
-import "@fontsource/ibm-plex-mono/latin-400.css";
+
 import "./styles.css";
 
 import { cue, soundEnabled, toggleSound } from "./sound";
-validate(cases);
+
+import { published } from "./engine";
+if (import.meta.env.DEV) validate(library);
+const screens = {
+  Workspace: () => import("./Workspace"),
+  Results: () => import("./Results"),
+  Timed: () => import("./Timed"),
+  Shift: () => import("./Shift"),
+  Profile: () => import("./Profile"),
+  Tutorial: () => import("./Tutorial"),
+};
+const Workspace = lazy(() =>
+  screens.Workspace().then((m) => ({ default: m.Workspace })),
+);
+const Results = lazy(() =>
+  screens.Results().then((m) => ({ default: m.Results })),
+);
+const Timed = lazy(() => screens.Timed().then((m) => ({ default: m.Timed })));
+const Shift = lazy(() => screens.Shift().then((m) => ({ default: m.Shift })));
+const Profile = lazy(() =>
+  screens.Profile().then((m) => ({ default: m.Profile })),
+);
+const Tutorial = lazy(() =>
+  screens.Tutorial().then((m) => ({ default: m.Tutorial })),
+);
+// Warm secondary screens after first paint so an active session can continue offline.
+window.addEventListener("load", () =>
+  setTimeout(
+    () => Promise.allSettled(Object.values(screens).map((load) => load())),
+    500,
+  ),
+);
+
 const startLabel = (a: Attempt | null) =>
   a?.result ? "View result" : a ? "Resume" : "Investigate";
 function Help() {
@@ -53,9 +88,8 @@ function Help() {
       </p>
       <h3>3. Score up to 100</h3>
       <p>
-        Earn 70 for the cause and 20 for the fix. With a correct cause, earn
-        another 10 × unused credits ÷ 6, rounded down. Even a blind guess can
-        score 100.
+        Earn 60 for the cause, 20 for the fix and 10 per relevant clue cited
+        with the correct cause. Cite up to two. Pin clues to keep them handy.
       </p>
       <p>
         Resolve both parts on consecutive UTC days to build a streak. Progress
@@ -100,6 +134,27 @@ function App() {
     [practice, setPractice] = useState(false),
     [help, setHelp] = useState(false);
   const [a, setAttempt] = useState<Attempt | null>(null);
+  const [tutorial, setTutorial] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("challenge")) return;
+    const challenge = published(url.searchParams.get("challenge"), date);
+    url.searchParams.delete("challenge");
+    history.replaceState(null, "", url);
+    if (challenge)
+      start(
+        daily(challenge).incident,
+        false,
+        challenge === date ? undefined : challenge,
+      );
+    else setNotice("This challenge is unavailable. Try today’s incident.");
+  }, []);
+  const [pack, setPack] = useState("All");
+  const [timed, setTimed] = useState(false);
+  const [shift, setShift] = useState(false);
+  const [profile, setProfile] = useState(false);
+  const [archive, setArchive] = useState(false);
   const [, refresh] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setDate(utc()), 5000);
@@ -108,8 +163,9 @@ function App() {
         prev
           ? load(
               prev.date,
-              cases.find((c) => c.id === prev.id),
+              library.find((c) => c.id === prev.id),
               prev.practice,
+              prev.archive,
             ) || prev
           : null,
       );
@@ -123,29 +179,44 @@ function App() {
     };
   }, []);
   const { incident, number } = daily(date);
-  const c = cases.find((x) => x.id === a?.id) || incident;
+  const c = library.find((x) => x.id === a?.id) || incident;
   const wins = streak(date, (d) => load(d));
-  function home(p = false) {
+  function home(p = false, history = false) {
+    setTimed(false);
+    setShift(false);
+    setProfile(false);
+    setNotice("");
+    setPack("All");
+    setArchive(history);
     setDate(utc());
     setPractice(p);
     setAttempt(null);
     window.scrollTo(0, 0);
   }
-  function start(game: Incident, reset = false) {
+  function start(game: Incident, reset = false, historical?: string) {
     const current = utc();
     if (!reset && date !== current) {
       home(practice);
       return;
     }
-    const saved = reset ? null : load(date, game, practice);
-    const state = saved || fresh(game, date, practice);
+    setTimed(false);
+    setShift(false);
+    setProfile(false);
+    const training = !!historical || practice;
+    setPractice(training);
+    setArchive(!!historical);
+    const saved = reset ? null : load(date, game, training, historical);
+    const state = saved || {
+      ...fresh(game, date, training),
+      archive: historical,
+    };
     if (!saved) save(state);
     setAttempt(state);
     window.scrollTo(0, 0);
   }
   function dispatch(m: Move) {
     if (!a) return;
-    const prev = load(a.date, c, a.practice) || a;
+    const prev = load(a.date, c, a.practice, a.archive) || a;
     const next = move(c, prev, m);
     if (next !== prev) {
       save(next);
@@ -169,12 +240,16 @@ function App() {
           Storage unavailable. Progress lasts only until reload.
         </div>
       )}
-      {a && !a.result ? (
+      {timed ? (
+        <Timed exit={() => home(true)} help={() => setHelp(true)} />
+      ) : shift ? (
+        <Shift date={date} exit={() => home()} help={() => setHelp(true)} />
+      ) : a && !a.result ? (
         <Workspace
           a={a}
           c={c}
           dispatch={dispatch}
-          back={() => home(a.practice)}
+          back={() => home(a.practice, !!a.archive)}
           help={() => setHelp(true)}
         />
       ) : (
@@ -185,11 +260,37 @@ function App() {
                 <Brand />
               </button>
               <nav>
-                <button aria-pressed={!practice} onClick={() => home()}>
+                <button
+                  aria-pressed={!practice && !profile}
+                  onClick={() => home()}
+                >
                   Daily
                 </button>
-                <button aria-pressed={practice} onClick={() => home(true)}>
+                <button
+                  aria-pressed={practice && !archive}
+                  onClick={() => home(true)}
+                >
                   Practice
+                </button>
+                <button aria-pressed={archive} onClick={() => home(true, true)}>
+                  Archive
+                </button>
+                <button
+                  aria-pressed={profile}
+                  onClick={() => {
+                    home();
+                    setProfile(true);
+                  }}
+                >
+                  Profile
+                </button>
+                <button
+                  onClick={() => {
+                    home();
+                    setShift(true);
+                  }}
+                >
+                  Shift
                 </button>
               </nav>
               <button
@@ -208,17 +309,58 @@ function App() {
               c={c}
               wins={wins}
               home={home}
-              reset={() => start(c, true)}
+              reset={() => start(c, true, a.archive)}
             />
+          ) : profile ? (
+            <Profile
+              date={date}
+              play={(d) =>
+                start(daily(d).incident, false, d === date ? undefined : d)
+              }
+            />
+          ) : archive ? (
+            <main className="wrap results history">
+              <h1>Incident archive</h1>
+              <p>
+                Replay published incidents without changing your daily record.
+              </p>
+              {datesThrough(date).length <= 1 && (
+                <p>
+                  The first case unlocks here after day #001 ends at midnight
+                  UTC.
+                </p>
+              )}
+              {datesThrough(date)
+                .slice(0, -1)
+                .reverse()
+                .map((d) => {
+                  const { incident: g, number: n } = daily(d);
+                  return (
+                    <article className="card incident" key={d}>
+                      <div>
+                        <small>
+                          #{n} · {d} · {g.level}
+                        </small>
+                        <h2>{g.title}</h2>
+                        <p>{g.discipline}</p>
+                      </div>
+                      <button onClick={() => start(g, false, d)}>
+                        {startLabel(load(date, g, true, d))}
+                      </button>
+                    </article>
+                  );
+                })}
+            </main>
           ) : (
             <main>
-              <section className="hero">
-                <Sky />
+              {notice && (
+                <p role="status" className="wrap">
+                  {notice}
+                </p>
+              )}
+              <section className={practice ? "training" : "hero"}>
+                {!practice && <Sky />}
                 <div className="wrap">
-                  <div className="eyebrow">
-                    <Radio size={18} />
-                    {practice ? "Training mode" : "Daily incident challenge"}
-                  </div>
                   <h1>
                     {practice ? (
                       <>
@@ -235,13 +377,47 @@ function App() {
                   <p>
                     {practice
                       ? "Explore other scenarios without risking your daily streak."
-                      : "Investigate the signals, find the root cause, and restore service in six moves or fewer."}
+                      : "You have six credits to trace the outage and choose a fix. A new incident lands every day."}
                   </p>
+                  {!practice && (
+                    <button
+                      className="plain tutorial"
+                      onClick={() => setTutorial(true)}
+                    >
+                      Play a quick tutorial <ArrowRight size={16} />
+                    </button>
+                  )}
                 </div>
               </section>
+              {practice && (
+                <div className="wrap packs">
+                  <div className="flex">
+                    {["All", ...Object.keys(packs)].map((name) => (
+                      <button
+                        key={name}
+                        onClick={() => setPack(name)}
+                        aria-pressed={name === pack}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    className="amber"
+                    onClick={() => {
+                      setTimed(true);
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    10-minute drill
+                  </button>
+                </div>
+              )}
               <div className={"wrap landing" + (practice ? " archive" : "")}>
                 {(practice
-                  ? cases.filter((x) => x !== incident)
+                  ? practiceCases.filter(
+                      (game) => pack === "All" || packs[pack].includes(game.id),
+                    )
                   : [incident]
                 ).map((game) => {
                   const progress = load(date, game, practice);
@@ -250,11 +426,7 @@ function App() {
                       <div className="summary">
                         <div className="flex">
                           <span className="eyebrow">
-                            {practice ? (
-                              <Layers size={16} />
-                            ) : (
-                              <CalendarDays size={16} />
-                            )}
+                            {!practice && <CalendarDays size={16} />}
                             {practice
                               ? game.company
                               : "Daily incident #" + number}
@@ -262,6 +434,9 @@ function App() {
                           <Severity c={game} />
                         </div>
                         <h2>{game.title}</h2>
+                        <small className="amber">
+                          {game.level} · {game.discipline}
+                        </small>
                         <p>{game.brief}</p>
                       </div>
                       <div className="launch">
@@ -276,7 +451,10 @@ function App() {
                                 : "Unplayed"}
                           </small>
                         )}
-                        <button className="primary" onClick={() => start(game)}>
+                        <button
+                          className={practice ? "dispatch" : "primary"}
+                          onClick={() => start(game)}
+                        >
                           {startLabel(progress)}
                           <ArrowRight size={20} />
                         </button>
@@ -314,6 +492,7 @@ function App() {
           )}
         </>
       )}
+      {tutorial && <Tutorial close={() => setTutorial(false)} />}
       {help && (
         <Modal title="How to Play" close={() => setHelp(false)}>
           <Help />
@@ -323,4 +502,12 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const Editor =
+  import.meta.env.DEV && new URLSearchParams(location.search).has("editor")
+    ? lazy(() => import("./Editor"))
+    : null;
+createRoot(document.getElementById("root")!).render(
+  <Suspense fallback={<p role="status">Opening console…</p>}>
+    {Editor ? <Editor /> : <App />}
+  </Suspense>,
+);

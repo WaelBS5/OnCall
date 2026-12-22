@@ -51,7 +51,7 @@ test("only unique known reveals spend a credit and six is final", () => {
       assert.equal(a.opened.length, Math.min(i + 1, 6));
       assert.equal(move(game, a, ["open", id]), a);
     }
-    assert.equal(complete(a, game).result.points, 90);
+    assert.equal(complete(a, game).result.points, 80);
   }
 });
 test("requires both valid options, allows revisions and freezes completed games", () => {
@@ -61,7 +61,7 @@ test("requires both valid options, allows revisions and freezes completed games"
   const partial = move(c, a, ["cause", "redis"]);
   assert.equal(move(c, partial, ["submit"]), partial);
   const done = complete(partial);
-  assert.equal(done.result.points, 100);
+  assert.equal(done.result.points, 80);
   for (const action of [
     ["submit"],
     ["cause", "tls"],
@@ -71,7 +71,7 @@ test("requires both valid options, allows revisions and freezes completed games"
     assert.equal(move(c, done, action), done);
 });
 test("all outcomes and efficiency rounding across every budget", () => {
-  let a = fresh(c, today);
+  let a = { ...fresh(c, today), version: 1 };
   for (const [used, bonus] of [10, 8, 6, 5, 3, 1, 0].entries()) {
     for (const [cause, fix, outcome, points] of [
       ["pool", "restore", "Resolved", 90 + bonus],
@@ -87,7 +87,11 @@ test("all outcomes and efficiency rounding across every budget", () => {
   }
 });
 test("share includes only progress, score and optional origin", () => {
-  const a = complete({ ...fresh(c, today), opened: ["routes", "db", "pool"] });
+  const a = complete({
+    ...fresh(c, today),
+    version: 1,
+    opened: ["routes", "db", "pool"],
+  });
   assert.equal(
     share(a),
     "OnCall · Daily #001\nRESOLVED — 95/100\nInvestigation: 3/6\nDiagnosis ✓ | Mitigation ✓\nCan you beat my score?",
@@ -96,7 +100,7 @@ test("share includes only progress, score and optional origin", () => {
 });
 test("UTC epoch, wraparound and pre-epoch selection", () => {
   assert.equal(utc(Date.parse("2026-12-22T01:30:00+02:00")), "2026-12-21");
-  assert.equal(daily("2026-12-21").incident, cases.at(-1));
+  assert.equal(daily("2026-12-21").incident, cases[6]);
   assert.deepEqual(daily(today), { incident: c, number: "001" });
   assert.equal(daily("2026-12-23").incident, cases[1]);
   assert.equal(
@@ -143,4 +147,108 @@ test("streak counts each solved UTC date once and stops at gaps, losses and prac
   assert.equal(count(), 1);
   entries.set(dates[2], complete(fresh(c, dates[2]), c, "tls"));
   assert.equal(count(), 0);
+});
+test("v1 completions remain final while ongoing investigations upgrade", () => {
+  const old = complete({
+    ...fresh(c, today),
+    version: 1,
+    opened: ["db", "errors", "pool"],
+  });
+  delete old.pins;
+  delete old.cited;
+  const loaded = decode(JSON.stringify(old), c, today);
+  assert.equal(loaded.result.points, 95);
+  assert.equal(loaded.version, 1);
+  delete old.completed;
+  delete old.result;
+  const upgraded = decode(JSON.stringify(old), c, today);
+  assert.equal(upgraded.version, 2);
+  assert.deepEqual(upgraded.opened, old.opened);
+});
+test("v2 awards only relevant, revealed citations with a correct diagnosis", () => {
+  let a = fresh(c, today);
+  assert.equal(move(c, a, ["cite", "pool"]), a);
+  for (const id of ["db", "errors", "pool"]) a = move(c, a, ["open", id]);
+  a = move(c, a, ["pin", "pool"]);
+  a = move(c, a, ["cite", "db"]);
+  a = move(c, a, ["cite", "errors"]);
+  assert.equal(move(c, a, ["cite", "pool"]), a);
+  assert.equal(complete(a).result.points, 90);
+  a = move(c, move(c, a, ["cite", "db"]), ["cite", "pool"]);
+  assert.equal(complete(a).result.points, 100);
+  assert.equal(complete(a, c, "tls").result.points, 20);
+  assert.deepEqual(decode(JSON.stringify(a), c, today), a);
+});
+test("schedule preserves launch week and has thirty distinct dated cases", async () => {
+  const { scheduleV2, datesThrough } = await import("../src/engine.ts");
+  const { practiceCases, library } = await import("../src/incidents.ts");
+  validate(library);
+  assert.deepEqual(scheduleV2.slice(0, 7), [
+    "phantom",
+    "echo",
+    "expiry",
+    "drafts",
+    "canary",
+    "minutes",
+    "shard",
+  ]);
+  assert.equal(new Set(scheduleV2).size, 30);
+  assert.deepEqual(
+    datesThrough("2027-01-20").map((d) => daily(d).incident.id),
+    scheduleV2,
+  );
+  assert.ok(practiceCases.every((c) => !scheduleV2.includes(c.id)));
+});
+test("profile counts genuine daily results, breaks runs on gaps", async () => {
+  const { stats } = await import("../src/profile.ts");
+  const entries = new Map();
+  for (const d of ["2026-12-22", "2026-12-23", "2026-12-25", "2026-12-26"]) {
+    const game = daily(d).incident;
+    entries.set(d, complete(fresh(game, d, d.endsWith("25")), game));
+  }
+  const s = stats("2026-12-26", (d) => entries.get(d));
+  assert.deepEqual(
+    [s.current, s.longest, s.played, s.wins, s.points, s.groups.size],
+    [1, 2, 3, 3, 240, 3],
+  );
+});
+test("shift enforces ten shared credits, distinct games, recovery and best", async () => {
+  const { newShift, restoreShift, updateShift, remaining, finished, total } =
+    await import("../src/shift.ts");
+  const { lookup } = await import("../src/incidents.ts");
+  let s = newShift(today);
+  assert.equal(new Set(s.attempts.map((a) => a.id)).size, 3);
+  for (let i = 0; i < 3; i++) {
+    const a = s.attempts[i],
+      g = lookup(a.id);
+    for (const q of g.queries) s = updateShift(s, i, ["open", q[0]]);
+    s = updateShift(s, i, ["cause", g.cause]);
+    s = updateShift(s, i, ["fix", g.fix]);
+    s = updateShift(s, i, ["submit"]);
+    assert.deepEqual(restoreShift(JSON.stringify(s), today), s);
+  }
+  assert.equal(remaining(s), 0);
+  assert.deepEqual(
+    s.attempts.map((a) => a.opened.length),
+    [6, 4, 0],
+  );
+  assert.ok(finished(s));
+  assert.equal(total(s), 240);
+  assert.equal(s.best, 240);
+  assert.equal(restoreShift("broken", today), null);
+});
+test("all training packs are disjoint, playable and excluded from daily selection", async () => {
+  const { practiceCases, packs } = await import("../src/incidents.ts");
+  const ids = Object.values(packs).flat();
+  assert.equal(ids.length, 9);
+  assert.equal(new Set(ids).size, 9);
+  for (const game of practiceCases) {
+    assert.ok(ids.includes(game.id));
+    let a = fresh(game, today, true);
+    for (const id of game.key.slice(0, 2)) {
+      a = move(game, a, ["open", id]);
+      a = move(game, a, ["cite", id]);
+    }
+    assert.equal(complete(a, game).result.points, 100);
+  }
 });

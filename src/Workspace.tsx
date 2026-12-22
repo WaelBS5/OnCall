@@ -1,3 +1,5 @@
+import { Service } from "./Hardware";
+import { Signal } from "./Telemetry";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -6,13 +8,11 @@ import {
   Check,
   ChevronRight,
   CircleHelp,
-  Database,
   FileText,
   GitBranch,
   Layers,
-  Monitor,
+  Pin,
   Network,
-  Server,
   Target,
 } from "lucide-react";
 import { limit, type Move } from "./engine";
@@ -24,7 +24,15 @@ const categories = {
   Traces: GitBranch,
   Deployments: Layers,
 };
-function Topology({ c }: { c: Incident }) {
+function Topology({
+  c,
+  selected,
+  inspect,
+}: {
+  c: Incident;
+  selected: string;
+  inspect: (name: string) => void;
+}) {
   const split = c.nodes.length === 5;
   const positions = split
     ? [
@@ -55,9 +63,9 @@ function Topology({ c }: { c: Incident }) {
         })}
       </svg>
       {c.nodes.map(([name, status], i) => {
-        const Icon =
+        const kind =
           i === 0
-            ? Monitor
+            ? "terminal"
             : [
                   "Ledger",
                   "Database",
@@ -66,17 +74,19 @@ function Topology({ c }: { c: Incident }) {
                   "PostgreSQL",
                   "Map store",
                 ].includes(name)
-              ? Database
+              ? "disk"
               : name === "Cache" || name === "Redis" || name === "Queue"
-                ? Layers
-                : Server;
+                ? "stack"
+                : "rack";
         return (
-          <div
+          <button
+            aria-pressed={selected === name}
+            onClick={() => inspect(name)}
             key={name}
             className="node"
             style={{ left: positions[i][0] + "%", top: positions[i][1] + "%" }}
           >
-            <Icon size={18} />
+            <Service kind={kind} healthy={status === "Healthy"} />
             <strong>{name}</strong>
             <small className={status === "Healthy" ? "good" : "bad"}>
               {status}
@@ -95,7 +105,7 @@ function Topology({ c }: { c: Incident }) {
                 ›
               </span>
             )}
-          </div>
+          </button>
         );
       })}
     </div>
@@ -104,10 +114,14 @@ function Topology({ c }: { c: Incident }) {
 export function Workspace({
   a,
   c,
+  clock,
+  shared,
   dispatch,
   back,
   help,
 }: Props & {
+  clock?: string;
+  shared?: number;
   dispatch: (m: Move) => void;
   back: () => void;
   help: () => void;
@@ -115,6 +129,8 @@ export function Workspace({
   const [filter, setFilter] = useState("All"),
     [detail, setDetail] = useState(""),
     [diagnose, setDiagnose] = useState(false);
+  const [service, setService] = useState("");
+  const exhausted = a.opened.length === limit || shared === 0;
   const journal = filter === "Journal";
   const journalButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -139,9 +155,22 @@ export function Workspace({
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
+  function inspect(name: string) {
+    setService(name);
+    setFilter("All");
+    setDetail("");
+    if (name) journalButton.current?.scrollIntoView({ block: "center" });
+  }
   const items = journal
     ? a.opened.map((id) => c.queries.find((q) => q[0] === id)!)
-    : c.queries.filter((q) => filter === "All" || q[1] === filter);
+    : c.queries.filter((q) =>
+        service
+          ? q[2] === service ||
+            (service === c.nodes[0][0] && q[2] === c.nodes[1][0]) ||
+            (service === "Checkout" && q[2] === "Payments") ||
+            (service === "Client" && q[2] === "Gateway")
+          : filter === "All" || q[1] === filter,
+      );
   return (
     <>
       <header className="bar">
@@ -149,11 +178,20 @@ export function Workspace({
           <button className="icon" onClick={back} aria-label="Back">
             <ArrowLeft />
           </button>
-          <strong>{label(a)}</strong>
+          <strong>
+            {clock ??
+              (shared === undefined ? label(a) : "Shift · " + shared + " left")}
+          </strong>
           <button className="icon" onClick={help} aria-label="How to Play">
             <CircleHelp size={19} />
           </button>
-          <Budget used={a.opened.length} />
+          {shared === undefined ? (
+            <Budget used={a.opened.length} />
+          ) : (
+            <small className="amber">
+              {Math.min(shared, 6 - a.opened.length)} here
+            </small>
+          )}
           <button
             className="primary"
             title="Diagnose (D)"
@@ -174,36 +212,70 @@ export function Workspace({
             </small>
           </div>
           <h1>{c.title}</h1>
+          <small className="amber">
+            {c.discipline} · {c.level}
+          </small>
           <p>{c.brief}</p>
           <div className="metrics">
             {c.metrics.map(([name, value], i) => (
               <div key={name}>
                 <small>{name}</small>
-                <b className={i === 2 ? "good" : "bad"}>{value}</b>
+                <b className={i === 2 ? "good" : i === 0 ? "bad" : ""}>
+                  {value}
+                </b>
               </div>
             ))}
           </div>
           <div className="card architecture">
-            <h3>
+            <h2 className="sectionTitle">
               <Network size={18} />
-              Request path
-            </h3>
-            <Topology c={c} />
+              Select a service to inspect
+            </h2>
+            <Topology c={c} selected={service} inspect={inspect} />
           </div>
           <p className="hint">
-            Reveal up to six clues, diagnose the cause, then choose a fix.
-            Rereading is free.
+            {shared !== undefined ? "Shift pool: " + shared + " credits. " : ""}
+            Reveal up to six clues, diagnose the cause, then choose a fix. Pin
+            findings and cite up to two in your diagnosis. Rereading is free.
           </p>
+          {a.opened.length > 0 && (
+            <div className="trail">
+              <h2 className="sectionTitle">Investigation timeline</h2>
+              {a.opened.map((id, i) => (
+                <button
+                  key={id}
+                  onClick={() => {
+                    setFilter("Journal");
+                    setService("");
+                    setDetail(id);
+                    requestAnimationFrame(() =>
+                      document
+                        .getElementById("query-" + id)
+                        ?.scrollIntoView({ block: "center" }),
+                    );
+                  }}
+                >
+                  <small>0{i + 1}</small>
+                  {c.queries.find((q) => q[0] === id)![3]}
+                  {a.pins.includes(id) && <Pin size={14} />}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
-        <section className="card evidence">
+        <section className="evidence">
           <div className="row">
-            <h2>Evidence</h2>
+            <div>
+              <h2>Evidence</h2>
+              {!journal && !exhausted && <small>1 credit per reveal</small>}
+            </div>
             <button
               ref={journalButton}
               aria-keyshortcuts="j"
               title="Toggle journal (J)"
               aria-pressed={journal}
               onClick={() => {
+                setService("");
                 setFilter(journal ? "All" : "Journal");
                 setDetail("");
               }}
@@ -217,8 +289,9 @@ export function Workspace({
               {["All", ...Object.keys(categories)].map((f) => (
                 <button
                   key={f}
-                  aria-pressed={filter === f}
+                  aria-pressed={!service && filter === f}
                   onClick={() => {
+                    setService("");
                     setFilter(f);
                     setDetail("");
                   }}
@@ -228,8 +301,13 @@ export function Workspace({
               ))}
             </div>
           )}
+          {service && (
+            <button onClick={() => inspect("")}>
+              {service} · Related queries ×
+            </button>
+          )}
           <div role="status">
-            {a.opened.length === limit
+            {exhausted
               ? "No credits left. Review your journal or diagnose."
               : !items.length
                 ? "Your revealed clues will appear here."
@@ -240,9 +318,9 @@ export function Workspace({
               read = a.opened.includes(id),
               expanded = id === detail;
             return (
-              <div key={id} className="query">
+              <div id={"query-" + id} key={id} className="query">
                 <button
-                  disabled={!read && a.opened.length === limit}
+                  disabled={!read && exhausted}
                   aria-expanded={expanded}
                   onClick={(e) => {
                     if (!read) dispatch(["open", id]);
@@ -266,10 +344,30 @@ export function Workspace({
                       {expanded ? "Hide" : "Read"}
                     </span>
                   ) : (
-                    <span>Reveal · 1 credit</span>
+                    <span>
+                      Reveal<span className="sr"> · 1 credit</span>
+                    </span>
                   )}
                 </button>
-                {expanded && read && <pre aria-live="polite">{content}</pre>}
+                {expanded && read && (
+                  <>
+                    <Signal
+                      code={c.id + "." + id}
+                      category={cat}
+                      text={content}
+                      target={target}
+                      time={c.time}
+                    />
+                    <button
+                      className="pin"
+                      aria-pressed={a.pins.includes(id)}
+                      onClick={() => dispatch(["pin", id])}
+                    >
+                      <Pin size={15} />
+                      {a.pins.includes(id) ? "Unpin" : "Pin evidence"}
+                    </button>
+                  </>
+                )}
               </div>
             );
           })}
@@ -277,6 +375,7 @@ export function Workspace({
       </main>
       {diagnose && (
         <Diagnosis
+          clock={clock}
           a={a}
           c={c}
           dispatch={dispatch}
@@ -287,17 +386,24 @@ export function Workspace({
   );
 }
 function Diagnosis({
+  clock,
   a,
   c,
   dispatch,
   close,
-}: Props & { dispatch: (m: Move) => void; close: () => void }) {
+}: Props & { clock?: string; dispatch: (m: Move) => void; close: () => void }) {
   const [review, setReview] = useState(false);
   const fields = ["cause", "fix"] as const;
   return (
     <Modal
       key={String(review)}
-      title={review ? "Confirm response" : "Diagnose incident"}
+      title={
+        clock
+          ? (review ? "Confirm · " : "Diagnose · ") + clock
+          : review
+            ? "Confirm response"
+            : "Diagnose incident"
+      }
       close={close}
     >
       {fields.map((field, i) => {
@@ -323,6 +429,31 @@ function Diagnosis({
           </fieldset>
         );
       })}
+      <fieldset>
+        <legend>3. Supporting evidence · {a.cited.length}/2</legend>
+        {!a.opened.length && (
+          <p>No evidence yet. A blind solve earns at most 80.</p>
+        )}
+        {review && !a.cited.length && a.opened.length > 0 && (
+          <p>No clues cited.</p>
+        )}
+        {(review ? a.cited : a.opened).map((id) => {
+          const q = c.queries.find((q) => q[0] === id)!;
+          return (
+            <label key={id}>
+              {!review && (
+                <input
+                  type="checkbox"
+                  checked={a.cited.includes(id)}
+                  disabled={!a.cited.includes(id) && a.cited.length === 2}
+                  onChange={() => dispatch(["cite", id])}
+                />
+              )}
+              {a.pins.includes(id) && <Pin size={14} />} {q[2]} · {q[3]}
+            </label>
+          );
+        })}
+      </fieldset>
       {review && (
         <p>
           {a.practice

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="172" height="27" role="img" aria-label="React and TypeScript">
+<rect x=".5" y=".5" width="171" height="26" rx="6" fill="#191d22" stroke="#424951"/>
+<path d="m15 9-5 5 5 5m8-10 5 5-5 5m-2-12-4 14" stroke="#ffc16b" fill="none" stroke-width="1.5"/>
+<text x="37" y="18" font-family="Verdana,sans-serif" font-size="12" fill="#f2f1e9">React + TypeScript</text>
+</svg>
