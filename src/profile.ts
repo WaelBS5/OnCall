@@ -26,7 +26,7 @@ export function stats(today: string, load: (day: string) => Attempt | null) {
     g.played++;
     g.wins += Number(resolved);
     groups.set(c.discipline, g);
-    return { date, state: a.result.outcome };
+    return { date, state: a.result.outcome, score: a.result.points };
   });
   return {
     played,

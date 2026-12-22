@@ -1,3 +1,4 @@
+import { downloadShift } from "./scorecard";
 import { useEffect, useState } from "react";
 import { ArrowRight, Radio } from "lucide-react";
 import {
@@ -26,6 +27,7 @@ export function Shift({
   help: () => void;
   exit: () => void;
 }) {
+  const [exportError, setError] = useState(false);
   const read = () => restoreShift(readExtra(slot), date);
   const [run, set] = useState(read),
     [index, select] = useState(-1),
@@ -45,6 +47,7 @@ export function Shift({
     writeExtra(slot, next);
   }
   function begin() {
+    setError(false);
     save(newShift(date, run?.best));
     ask(false);
   }
@@ -152,6 +155,25 @@ export function Shift({
               </article>
             );
           })}
+          {done && (
+            <>
+              <button
+                className="primary"
+                onClick={() => {
+                  try {
+                    downloadShift(run.attempts);
+                  } catch {
+                    setError(true);
+                  }
+                }}
+              >
+                Save shift scorecard
+              </button>
+              {exportError && (
+                <p role="status">Image export unavailable in this browser.</p>
+              )}
+            </>
+          )}
           <button onClick={() => (done ? begin() : ask(true))}>
             {done ? "New shift" : "Restart shift"}
           </button>

@@ -28,6 +28,7 @@ export function Profile({
     ["Avg. score", s.played ? (s.points / s.played).toFixed(1) : "—"],
     ["Avg. actions", s.played ? (s.spent / s.played).toFixed(1) : "—"],
   ];
+  const recent = s.history.filter((d) => d.score !== undefined).slice(-7);
   const badges: [string, string, boolean][] = [
     ["First responder", "Resolve a daily", s.wins >= 1],
     ["On a roll", "Resolve three days running", s.longest >= 3],
@@ -123,6 +124,27 @@ export function Profile({
           ))}
         </section>
       </div>
+      {recent.length > 0 && (
+        <section className="card recent">
+          <h3>Recent scores</h3>
+          <p>
+            Last {recent.length} completed{" "}
+            {recent.length === 1 ? "daily" : "dailies"} · out of 100
+          </p>
+          <div>
+            {recent.map((d) => (
+              <div key={d.date} title={d.date + " · " + d.state}>
+                <b>{d.score}</b>
+                <i
+                  className={d.state === "Resolved" ? "good" : "amber"}
+                  style={{ height: Math.max(2, d.score!) }}
+                />
+                <small>{d.date.slice(5)}</small>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <h2>Milestones</h2>
       <div className="columns">
         {badges.map(([title, desc, won]) => (
