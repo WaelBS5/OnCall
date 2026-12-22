@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowRight,
@@ -24,20 +24,44 @@ import {
 } from "./engine";
 import { library, practiceCases, cases, type Incident } from "./incidents";
 import { Modal, Severity } from "./shared";
-import { Workspace } from "./Workspace";
-import { Results } from "./Results";
+
 import { load, save, temporary } from "./storage";
 import Sky from "./Sky";
-import "@fontsource-variable/inter/index.css";
-import "@fontsource/ibm-plex-mono/latin-400.css";
+
 import "./styles.css";
 
 import { cue, soundEnabled, toggleSound } from "./sound";
-import { Profile } from "./Profile";
-import { Shift } from "./Shift";
-import { Tutorial } from "./Tutorial";
+
 import { published } from "./engine";
-validate(library);
+if (import.meta.env.DEV) validate(library);
+const screens = {
+  Workspace: () => import("./Workspace"),
+  Results: () => import("./Results"),
+  Shift: () => import("./Shift"),
+  Profile: () => import("./Profile"),
+  Tutorial: () => import("./Tutorial"),
+};
+const Workspace = lazy(() =>
+  screens.Workspace().then((m) => ({ default: m.Workspace })),
+);
+const Results = lazy(() =>
+  screens.Results().then((m) => ({ default: m.Results })),
+);
+const Shift = lazy(() => screens.Shift().then((m) => ({ default: m.Shift })));
+const Profile = lazy(() =>
+  screens.Profile().then((m) => ({ default: m.Profile })),
+);
+const Tutorial = lazy(() =>
+  screens.Tutorial().then((m) => ({ default: m.Tutorial })),
+);
+// Warm secondary screens after first paint so an active session can continue offline.
+window.addEventListener("load", () =>
+  setTimeout(
+    () => Promise.allSettled(Object.values(screens).map((load) => load())),
+    500,
+  ),
+);
+
 const startLabel = (a: Attempt | null) =>
   a?.result ? "View result" : a ? "Resume" : "Investigate";
 function Help() {
@@ -441,4 +465,8 @@ function App() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Suspense fallback={<p role="status">Opening console…</p>}>
+    <App />
+  </Suspense>,
+);
