@@ -1,0 +1,91 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {cases} from '../src/incidents.ts'
+import {fresh,move,decode,validate,daily,streak,share,utc} from '../src/engine.ts'
+
+const today='2026-12-22'
+const c=cases[0]
+function complete(a,game=c,cause=game.cause,fix=game.fix){
+ return move(game,move(game,move(game,a,['cause',cause]),['fix',fix]),['submit'])
+}
+test('content integrity and rejection of broken references',()=>{
+ validate(cases)
+ for(const edit of [
+ g=>g.queries.pop(),g=>g.queries.push(g.queries[0]),g=>g.causes[2][0]=g.causes[0][0],
+ g=>g.cause='unknown',g=>g.fix='unknown',g=>g.edges.push([0,8]),g=>g.nodes.pop()
+ ]){
+ const bad=structuredClone(c)
+ edit(bad)
+ assert.throws(()=>validate([bad]))
+ }
+ assert.throws(()=>validate([c,c]))
+})
+test('only unique known reveals spend a credit and six is final',()=>{
+ for(const game of cases){
+ let a=fresh(game,today)
+ assert.equal(a.opened.length,0)
+ assert.equal(move(game,a,['open','unknown']),a)
+ for(const [i,[id]] of game.queries.entries()){
+ a=move(game,a,['open',id])
+ assert.equal(a.opened.length,Math.min(i+1,6))
+ assert.equal(move(game,a,['open',id]),a)
+ }
+ assert.equal(complete(a,game).result.points,90)
+ }
+})
+test('requires both valid options, allows revisions and freezes completed games',()=>{
+ const a=fresh(c,today)
+ assert.equal(move(c,a,['submit']),a)
+ assert.equal(move(c,a,['fix','bogus']),a)
+ const partial=move(c,a,['cause','redis'])
+ assert.equal(move(c,partial,['submit']),partial)
+ const done=complete(partial)
+ assert.equal(done.result.points,100)
+ for(const action of [['submit'],['cause','tls'],['fix','restart'],['open','routes']])assert.equal(move(c,done,action),done)
+})
+test('all outcomes and efficiency rounding across every budget',()=>{
+ let a=fresh(c,today)
+ for(const [used,bonus] of [10,8,6,5,3,1,0].entries()){
+ for(const [cause,fix,outcome,points] of [
+ ['pool','restore','Resolved',90+bonus],['pool','flush','Root cause found',70+bonus],
+ ['tls','restore','Mitigation only',20],['redis','flush','Incident unresolved',0]]){
+ const done=complete(a,c,cause,fix)
+ assert.equal(done.result.outcome,outcome)
+ assert.equal(done.result.points,points)
+ }
+ a=move(c,a,['open',c.queries[used][0]])
+ }
+})
+test('share includes only progress, score and optional origin',()=>{
+ const a=complete({...fresh(c,today),opened:['routes','db','pool']})
+ assert.equal(share(a),'OnCall · Daily #001\nRESOLVED — 95/100\nInvestigation: 3/6\nDiagnosis ✓ | Mitigation ✓\nCan you beat my score?')
+ assert.ok(share(a,'https://example.org').endsWith('\nhttps://example.org'))
+})
+test('UTC epoch, wraparound and pre-epoch selection',()=>{
+ assert.equal(utc(Date.parse('2026-12-22T01:30:00+02:00')),'2026-12-21')
+ assert.equal(daily('2026-12-21').incident,cases.at(-1))
+ assert.deepEqual(daily(today),{incident:c,number:'001'})
+ assert.equal(daily('2026-12-23').incident,cases[1])
+ assert.equal(daily(utc(Date.parse(today)+cases.length*86400000)).incident,c)
+})
+test('storage safely reconstructs only matching attempts and scores',()=>{
+ const a=fresh(c,today),done=complete(a)
+ for(const valid of [a,done])assert.deepEqual(decode(JSON.stringify(valid),c,today),valid)
+ for(const bad of [{version:0},{date:'bad'},{practice:true},{opened:['db','db']},{opened:['unknown']},{fix:'bad'},{result:{}},{...done,result:{...done.result,points:5}}]){
+ assert.equal(decode(JSON.stringify({...a,...bad}),c,today),null)
+ }
+ assert.equal(decode('???',c,today),null)
+ assert.equal(decode(JSON.stringify(done),c,'2026-12-23'),null)
+})
+test('streak counts each solved UTC date once and stops at gaps, losses and practice',()=>{
+ const dates=['2026-12-22','2026-12-23','2026-12-24']
+ const entries=new Map()
+ const count=()=>streak(dates[2],d=>entries.get(d))
+ const win=(i,practice=false)=>entries.set(dates[i],complete(fresh(c,dates[i],practice)))
+ win(0);assert.equal(count(),0)
+ win(1);assert.equal(count(),2)
+ entries.set(dates[2],fresh(c,dates[2]));assert.equal(count(),2)
+ win(2);win(2);assert.equal(count(),3)
+ win(1,true);assert.equal(count(),1)
+ entries.set(dates[2],complete(fresh(c,dates[2]),c,'tls'));assert.equal(count(),0)
+})
