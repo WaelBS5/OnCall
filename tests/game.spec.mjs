@@ -27,6 +27,30 @@ async function submit(p, cause, fix) {
   await expect(p.locator(".results")).toBeVisible();
   await fit(p);
 }
+test("narrow console preserves query costs, keyboard access and reduced motion", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 640 });
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await btn(p, "Investigate").click();
+  const map = p.locator(".map");
+  await expect(map.locator("path").first()).toHaveCSS("animation-name", "none");
+  await expect(
+    p.getByRole("heading", { level: 2, name: /Select a service/ }),
+  ).toBeVisible();
+  await fit(p);
+  const query = p.locator(".query > button").first();
+  await expect(query).toHaveAccessibleName(/Reveal.*1 credit/);
+  await query.press("Enter");
+  await expect(query).toHaveAttribute("aria-expanded", "true");
+  await expect(p.locator(".budget")).toContainText("5/6");
+  await expect(p.locator(".bar")).toBeInViewport();
+  await p.keyboard.press("d");
+  await expect(p.getByRole("dialog")).toBeVisible();
+  await p.keyboard.press("Escape");
+  await expect(query).toBeFocused();
+  await fit(p);
+});
 for (const width of [1440, 375]) {
   test(
     "Daily success, journal, persisted score and practice isolation " + width,

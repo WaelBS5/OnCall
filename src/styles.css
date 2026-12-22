@@ -363,7 +363,7 @@ small,
   font: 23px var(--mono);
   margin-top: 5px;
 }
-.architecture h3 {
+.architecture h2 {
   padding: 16px 21px;
   border-bottom: 1px solid var(--line);
 }
@@ -889,7 +889,7 @@ aside button {
   padding: 9px 0;
   color: var(--amber);
 }
-.trail h3 {
+.trail h2 {
   margin: 20px 0 8px;
 }
 .signal {
@@ -990,6 +990,7 @@ aside button {
   margin-top: 18px;
 }
 .calendar button {
+  gap: 2px;
   padding: 10px 0;
   font-size: 12px;
 }
@@ -1255,7 +1256,7 @@ button.tutorial {
 .architecture {
   background: #121820;
 }
-.architecture h3 {
+.architecture h2 {
   background: #1b232d;
 }
 .node:has(.bad):not([aria-pressed="true"]) {
@@ -1377,5 +1378,43 @@ html {
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none;
+  }
+}
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    650 16px "IBM Plex Sans",
+    sans-serif;
+  letter-spacing: normal;
+}
+dialog .icon {
+  min-width: 42px;
+  min-height: 42px;
+}
+button.tutorial,
+button.return {
+  min-height: 40px;
+}
+@media (max-width: 390px) {
+  .architecture h2 {
+    padding: 12px;
+    font-size: 15px;
+  }
+  dialog h2 {
+    font-size: 20px;
+  }
+  .bar .row {
+    width: 96%;
+  }
+  .bar .ticks i {
+    width: 8px;
+  }
+  .bar strong {
+    font-size: 12px;
+  }
+  .filters button {
+    font-size: 12px;
   }
 }

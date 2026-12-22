@@ -61,13 +61,13 @@ export function Profile({
             >
               <ChevronLeft size={16} />
             </button>
-            <h3>
+            <h2 className="sectionTitle">
               {month.toLocaleDateString("en", {
                 month: "long",
                 year: "numeric",
                 timeZone: "UTC",
               })}
-            </h3>
+            </h2>
             <button
               aria-label="Next month"
               disabled={!offset}
@@ -84,7 +84,7 @@ export function Profile({
               <button
                 key={d}
                 title={state}
-                aria-label={d + " " + state}
+                aria-label={Number(d.slice(8)) + ", " + d + " " + state}
                 style={
                   !i ? { gridColumn: new Date(d).getUTCDay() + 1 } : undefined
                 }
@@ -98,7 +98,9 @@ export function Profile({
                 onClick={() => play(d)}
               >
                 {Number(d.slice(-2))}
-                {state === "Resolved" ? "✓" : state === "Unplayed" ? "" : "·"}
+                {state !== "Unplayed" && (
+                  <span aria-hidden>{state === "Resolved" ? "✓" : "·"}</span>
+                )}
               </button>
             ))}
           </div>
@@ -119,14 +121,18 @@ export function Profile({
                   {g.wins}/{g.played}
                 </small>
               </div>
-              <progress value={g.wins} max={g.played} />
+              <progress
+                aria-label={name + " resolved"}
+                value={g.wins}
+                max={g.played}
+              />
             </div>
           ))}
         </section>
       </div>
       {recent.length > 0 && (
         <section className="card recent">
-          <h3>Recent scores</h3>
+          <h2 className="sectionTitle">Recent scores</h2>
           <p>
             Last {recent.length} completed{" "}
             {recent.length === 1 ? "daily" : "dailies"} · out of 100

@@ -377,7 +377,7 @@ function App() {
                   <p>
                     {practice
                       ? "Explore other scenarios without risking your daily streak."
-                      : "Spend six credits to trace the outage and choose a fix. A new incident lands every day."}
+                      : "You have six credits to trace the outage and choose a fix. A new incident lands every day."}
                   </p>
                   {!practice && (
                     <button

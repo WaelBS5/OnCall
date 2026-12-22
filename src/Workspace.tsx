@@ -227,10 +227,10 @@ export function Workspace({
             ))}
           </div>
           <div className="card architecture">
-            <h3>
+            <h2 className="sectionTitle">
               <Network size={18} />
-              Request path · Select a service
-            </h3>
+              Select a service to inspect
+            </h2>
             <Topology c={c} selected={service} inspect={inspect} />
           </div>
           <p className="hint">
@@ -240,7 +240,7 @@ export function Workspace({
           </p>
           {a.opened.length > 0 && (
             <div className="trail">
-              <h3>Investigation timeline</h3>
+              <h2 className="sectionTitle">Investigation timeline</h2>
               {a.opened.map((id, i) => (
                 <button
                   key={id}
