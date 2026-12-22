@@ -130,3 +130,38 @@ test("overnight attempt is bound to the old day", async ({ page: p }) => {
   await expect(p.locator(".incident h2")).toHaveText(cases[1].title);
   await expect(p.locator("footer")).toContainText("1 day streak");
 });
+test("storage unavailable still allows a session and warns on reload risk", async ({
+  page: p,
+}) => {
+  await p.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Denied", "SecurityError");
+      },
+    }),
+  );
+  await p.reload();
+  await expect(p.getByRole("alert")).toContainText("until reload");
+  await btn(p, "Investigate").click();
+  await p.locator(".query button").first().click();
+  await btn(p, "Back").click();
+  await btn(p, "Resume").click();
+  await submit(p, 1, 1);
+  await expect(p.locator("h1")).toHaveText("Root cause found");
+  await expect(p.locator(".score strong")).toHaveText("78/100");
+});
+test("two tabs share reveals and final result", async ({
+  page: p,
+  context,
+}) => {
+  await btn(p, "Investigate").click();
+  const other = await context.newPage();
+  await other.goto("/");
+  await btn(other, "Resume").click();
+  await p.locator(".query button").first().click();
+  await expect(other.locator(".budget")).toContainText("5/6");
+  await submit(other, 0, 2);
+  await expect(p.locator("h1")).toHaveText("Mitigation only");
+  await expect(p.locator(".score strong")).toHaveText("20/100");
+  await other.close();
+});

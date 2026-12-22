@@ -803,3 +803,83 @@ aside button {
     padding: 16px;
   }
 }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.archive {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.archive .incident {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 26px;
+  gap: 22px;
+}
+.archive h2 {
+  font-size: 25px;
+}
+.archive .flex,
+.archive .launch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.archive .primary {
+  padding: 10px 14px;
+  font-size: 14px;
+  gap: 12px;
+  margin: 0;
+  flex-shrink: 0;
+  width: auto;
+}
+.archive footer {
+  grid-column: 1/-1;
+}
+.archive small {
+  font-size: 12px;
+}
+[role="alert"] {
+  padding: 10px;
+  text-align: center;
+  background: #281d1f;
+  font-size: 14px;
+}
+@media (max-width: 850px) {
+  .archive {
+    grid-template-columns: 100%;
+  }
+  .archive .incident {
+    padding: 19px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map path {
+    animation: flow 1.6s linear infinite;
+  }
+  .query pre,
+  dialog[open],
+  .results {
+    animation: enter 0.18s ease-out;
+  }
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -18;
+    }
+  }
+  @keyframes enter {
+    from {
+      transform: translateY(4px);
+      opacity: 0.2;
+    }
+  }
+}

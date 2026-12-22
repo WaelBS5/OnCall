@@ -142,7 +142,7 @@ function Severity({ c }: { c: Incident }) {
 }
 function Budget({ used }: { used: number }) {
   return (
-    <span className="budget">
+    <span aria-live="polite" className="budget">
       <span className="ticks">
         {Array.from({ length: 6 }, (_, i) => (
           <i key={i} className={i < limit - used ? "lit" : ""} />
@@ -189,9 +189,14 @@ function App() {
     window.scrollTo(0, 0);
   }
   function start(game: Incident, reset = false) {
-    const state =
-      (!reset && load(date, game, practice)) || fresh(game, date, practice);
-    save(state);
+    const current = utc();
+    if (!reset && date !== current) {
+      home(practice);
+      return;
+    }
+    const saved = reset ? null : load(date, game, practice);
+    const state = saved || fresh(game, date, practice);
+    if (!saved) save(state);
     setAttempt(state);
     window.scrollTo(0, 0);
   }
@@ -280,7 +285,7 @@ function App() {
                   </p>
                 </div>
               </section>
-              <div className="wrap landing">
+              <div className={"wrap landing" + (practice ? " archive" : "")}>
                 {(practice
                   ? cases.filter((x) => x !== incident)
                   : [incident]
@@ -291,9 +296,13 @@ function App() {
                       <div className="summary">
                         <div className="flex">
                           <span className="eyebrow">
-                            <CalendarDays size={16} />
+                            {practice ? (
+                              <Layers size={16} />
+                            ) : (
+                              <CalendarDays size={16} />
+                            )}
                             {practice
-                              ? "Practice"
+                              ? game.company
                               : "Daily incident #" + number}
                           </span>
                           <Severity c={game} />
@@ -301,20 +310,35 @@ function App() {
                         <h2>{game.title}</h2>
                         <p>{game.brief}</p>
                       </div>
-                      <button className="primary" onClick={() => start(game)}>
-                        {startLabel(progress)}
-                        <ArrowRight size={20} />
-                      </button>
+                      <div className="launch">
+                        {practice && (
+                          <small>
+                            {progress?.result
+                              ? progress.result.points +
+                                "/100 · " +
+                                progress.result.outcome
+                              : progress
+                                ? progress.opened.length + "/6 spent"
+                                : "Unplayed"}
+                          </small>
+                        )}
+                        <button className="primary" onClick={() => start(game)}>
+                          {startLabel(progress)}
+                          <ArrowRight size={20} />
+                        </button>
+                      </div>
                     </article>
                   );
                 })}
                 {!practice && (
                   <div className="rules">
-                    {[
-                      [Search, "6", "Investigations"],
-                      [Target, "1", "Diagnosis"],
-                      [Wrench, "1", "Mitigation"],
-                    ].map(([Icon, n, title]: any) => (
+                    {(
+                      [
+                        [Search, "6", "Investigations"],
+                        [Target, "1", "Diagnosis"],
+                        [Wrench, "1", "Mitigation"],
+                      ] as const
+                    ).map(([Icon, n, title]) => (
                       <div key={title}>
                         <Icon size={20} />
                         <span>
@@ -363,6 +387,11 @@ function Topology({ c }: { c: Incident }) {
       ];
   return (
     <div className="map">
+      <span className="sr">
+        {c.edges
+          .map(([from, to]) => c.nodes[from][0] + " to " + c.nodes[to][0])
+          .join(". ")}
+      </span>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         {c.edges.map(([from, to]) => {
           const [x, y] = positions[from],
@@ -374,7 +403,14 @@ function Topology({ c }: { c: Incident }) {
         const Icon =
           i === 0
             ? Monitor
-            : (i === 3 && name !== "Destination") || name === "Ledger"
+            : [
+                  "Ledger",
+                  "Database",
+                  "Primary",
+                  "Replica",
+                  "PostgreSQL",
+                  "Map store",
+                ].includes(name)
               ? Database
               : name === "Cache" || name === "Redis" || name === "Queue"
                 ? Layers
@@ -392,6 +428,7 @@ function Topology({ c }: { c: Incident }) {
             </small>
             {i > 0 && (
               <span
+                aria-hidden
                 className={
                   (split && i >= 3) || (!split && i === 2)
                     ? "down"
@@ -547,7 +584,7 @@ function Workspace({
                     <span>Reveal · 1 credit</span>
                   )}
                 </button>
-                {expanded && read && <pre>{content}</pre>}
+                {expanded && read && <pre aria-live="polite">{content}</pre>}
               </div>
             );
           })}
