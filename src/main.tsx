@@ -31,10 +31,13 @@ import "@fontsource-variable/inter/index.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./styles.css";
 
+import { cue, soundEnabled, toggleSound } from "./sound";
 validate(cases);
 const startLabel = (a: Attempt | null) =>
   a?.result ? "View result" : a ? "Resume" : "Investigate";
 function Help() {
+  const [sound, setSound] = useState(soundEnabled);
+  const [unavailable, setUnavailable] = useState(false);
   return (
     <>
       <p>Production is down. Work out what broke and how to restore service.</p>
@@ -60,6 +63,27 @@ function Help() {
         {cases.length} days. Practice can be replayed and never affects your
         streak.
       </p>
+      <h3>Keyboard controls</h3>
+      <p>
+        During investigation, press J for the journal or D to diagnose. Escape
+        closes a dialog.
+      </p>
+      {unavailable ? (
+        <p role="status">Audio isn’t available in this browser.</p>
+      ) : (
+        <button
+          aria-pressed={sound}
+          onClick={() => {
+            try {
+              setSound(toggleSound());
+            } catch {
+              setUnavailable(true);
+            }
+          }}
+        >
+          Sound cues: {sound ? "On" : "Off"}
+        </button>
+      )}
     </>
   );
 }
@@ -123,7 +147,18 @@ function App() {
     if (!a) return;
     const prev = load(a.date, c, a.practice) || a;
     const next = move(c, prev, m);
-    if (next !== prev) save(next);
+    if (next !== prev) {
+      save(next);
+      if (next.result)
+        cue(
+          next.result.cause && next.result.fix
+            ? "resolved"
+            : next.result.points
+              ? "partial"
+              : "unresolved",
+        );
+      else if (m[0] === "open") cue("open");
+    }
     setAttempt(next);
     if (next.result) window.scrollTo(0, 0);
   }

@@ -30,6 +30,7 @@ For static deployment, serve the contents of `dist/` at the root of an HTTPS ori
 ## Rules and persistence
 
 - Eight deterministic queries, six credits. Opening a new query costs one. Rereading, filtering and changing choices are free. There is no timer.
+- Press J for the journal, D to diagnose and Escape to dismiss dialogs. Optional synthesized sound cues are off by default. Enable them for this tab in How to Play. Results can be copied or downloaded as spoiler-free PNGs.
 - A correct diagnosis earns 70 plus floor(10 × unused credits / 6). A correct fix independently earns 20. Both are required for a resolved day. A lucky blind submission can earn 100.
 - Day #001 is 2026-12-22 UTC. The day offset modulo the **seven** authored cases selects the incident. Earlier dates use positive modulo and a P prefix. Incidents repeat after one cycle. The open attempt stays tied to its starting date across midnight. Returning home picks up the current date.
 - Daily submissions are final in this browser. Consecutive resolved dates build a streak. Yesterday’s streak carries forward until today is submitted or missed. Practice excludes today's case, can be reset after submission, and never counts toward a streak. Practice can spoil future repeats.

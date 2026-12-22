@@ -165,3 +165,21 @@ test("two tabs share reveals and final result", async ({
   await expect(p.locator(".score strong")).toHaveText("20/100");
   await other.close();
 });
+test("sound is opt-in and shortcuts cannot spend credits or bypass review", async ({
+  page: p,
+}) => {
+  await btn(p, "How to Play").click();
+  await btn(p, "Sound cues: Off").click();
+  await p.keyboard.press("Escape");
+  await btn(p, "Investigate").click();
+  await p.keyboard.press("j");
+  await expect(btn(p, "All queries")).toBeVisible();
+  await p.keyboard.press("j");
+  await p.keyboard.press("d");
+  await expect(btn(p, "Review")).toBeDisabled();
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".budget")).toContainText("6/6");
+  await p.locator(".query button").first().click();
+  await submit(p, 1, 2);
+  await expect(p.locator("h1")).toHaveText("Resolved");
+});

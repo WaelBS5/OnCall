@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   BookOpen,
@@ -116,6 +116,29 @@ export function Workspace({
     [detail, setDetail] = useState(""),
     [diagnose, setDiagnose] = useState(false);
   const journal = filter === "Journal";
+  const journalButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (
+        e.repeat ||
+        e.isComposing ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.defaultPrevented ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      if (e.key.toLowerCase() === "d") setDiagnose(true);
+      if (e.key.toLowerCase() === "j") {
+        journalButton.current?.click();
+        journalButton.current?.focus();
+        journalButton.current?.scrollIntoView({ block: "center" });
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const items = journal
     ? a.opened.map((id) => c.queries.find((q) => q[0] === id)!)
     : c.queries.filter((q) => filter === "All" || q[1] === filter);
@@ -131,7 +154,12 @@ export function Workspace({
             <CircleHelp size={19} />
           </button>
           <Budget used={a.opened.length} />
-          <button className="primary" onClick={() => setDiagnose(true)}>
+          <button
+            className="primary"
+            title="Diagnose (D)"
+            aria-keyshortcuts="d"
+            onClick={() => setDiagnose(true)}
+          >
             <Target size={18} />
             Diagnose
           </button>
@@ -171,6 +199,9 @@ export function Workspace({
           <div className="row">
             <h2>Evidence</h2>
             <button
+              ref={journalButton}
+              aria-keyshortcuts="j"
+              title="Toggle journal (J)"
               aria-pressed={journal}
               onClick={() => {
                 setFilter(journal ? "All" : "Journal");
