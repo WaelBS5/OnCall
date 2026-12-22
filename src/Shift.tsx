@@ -85,17 +85,25 @@ export function Shift({
   }
   const done = run && finished(run);
   return (
-    <main className="wrap results">
+    <main className="wrap results shift">
       <span className="eyebrow">
         <Radio size={18} />
         OnCall Shift
       </span>
       <h1>{done ? "End of shift" : "Three incidents. One budget."}</h1>
-      <p>
-        Spend ten credits across three cases from training and the archive. Use
-        up to six per case. Switch freely, cite your evidence and submit each
-        response once. Daily streaks are unaffected.
-      </p>
+      {run ? (
+        <p>
+          {done
+            ? "Review each incident below. Start a new shift to beat your best."
+            : "Switch cases freely. Each query draws from the same pool."}
+        </p>
+      ) : (
+        <p>
+          Spend ten credits across three cases from training and the archive.
+          Use up to six per case. Switch freely, cite your evidence and submit
+          each response once. Daily streaks are unaffected.
+        </p>
+      )}
       {run ? (
         <>
           <div className="statGrid">

@@ -1036,3 +1036,77 @@ button.tutorial {
 .lesson p {
   margin: 13px 0;
 }
+.signal figure {
+  margin: 12px 0 6px;
+}
+.signal figcaption {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.graph {
+  color: var(--mint);
+  max-height: 92px;
+  width: 100%;
+}
+.spans {
+  list-style: none;
+  padding-left: 14px;
+  border-left: 1px solid #49515b;
+  font: 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+}
+.spans li {
+  position: relative;
+  margin: 8px 0;
+}
+.spans li:before {
+  content: "";
+  position: absolute;
+  left: -18px;
+  top: 7px;
+  background: var(--mint);
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+}
+.shift .statGrid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.shift .incident {
+  padding: 21px 26px;
+}
+.shift .incident h2 {
+  font-size: 23px;
+  margin: 6px 0;
+}
+.shift .incident button {
+  color: var(--amber);
+}
+.shift .incident p {
+  font-size: 14px;
+}
+@media (max-width: 709px) {
+  .shift .statGrid {
+    gap: 6px;
+  }
+  .shift .statGrid .card {
+    padding: 9px;
+  }
+  .shift .statGrid small {
+    font-size: 11px;
+  }
+  .shift .statGrid strong {
+    font-size: 20px;
+  }
+  .shift .incident {
+    padding: 16px;
+  }
+  .shift .incident button {
+    margin-top: 10px;
+    width: 100%;
+  }
+  .shift h1 {
+    font-size: 27px;
+  }
+}

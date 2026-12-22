@@ -1,3 +1,4 @@
+import { Signal } from "./Telemetry";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -218,7 +219,9 @@ export function Workspace({
             {c.metrics.map(([name, value], i) => (
               <div key={name}>
                 <small>{name}</small>
-                <b className={i === 2 ? "good" : "bad"}>{value}</b>
+                <b className={i === 2 ? "good" : i === 0 ? "bad" : ""}>
+                  {value}
+                </b>
               </div>
             ))}
           </div>
@@ -343,6 +346,7 @@ export function Workspace({
                 {expanded && read && (
                   <>
                     <Signal
+                      code={c.id + "." + id}
                       category={cat}
                       text={content}
                       target={target}
@@ -457,65 +461,5 @@ function Diagnosis({
         </button>
       </div>
     </Modal>
-  );
-}
-function Signal({
-  category,
-  text,
-  target,
-  time,
-}: {
-  category: string;
-  text: string;
-  target: string;
-  time: string;
-}) {
-  const rows = text.split("\n");
-  const values = [...text.matchAll(/(\d+(?:\.\d+)?)\s*(%|ms|\/s|s\b|×)/g)];
-  const unit = values[0]?.[2];
-  const samples = values.filter((m) => m[2] === unit);
-  return (
-    <div className="signal" aria-live="polite">
-      <small>
-        {time} UTC · {target} / {category}
-      </small>
-      {category === "Metrics" &&
-        samples.map(([value, n], i) => (
-          <div className="plot" key={i}>
-            <meter
-              min={0}
-              max={
-                unit === "%" ? 100 : Math.max(...samples.map((v) => +v[1])) || 1
-              }
-              value={+n}
-            />
-            {value}
-          </div>
-        ))}
-      <pre>
-        {rows.map((row, i) => (
-          <span
-            key={i}
-            className={
-              category === "Deployments"
-                ? row.startsWith("-")
-                  ? "bad"
-                  : "good"
-                : ""
-            }
-          >
-            {category === "Logs"
-              ? "› "
-              : category === "Traces"
-                ? "↳ "
-                : category === "Deployments" && !row.match(/^[+-]/)
-                  ? "Δ "
-                  : ""}
-            {row}
-            {"\n"}
-          </span>
-        ))}
-      </pre>
-    </div>
   );
 }

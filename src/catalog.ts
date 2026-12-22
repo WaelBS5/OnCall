@@ -97,7 +97,18 @@ function build(row: Row): Incident {
     level,
     brief,
     time,
-    severity: brief.includes("All ") ? 1 : 2,
+    severity: [
+      "probe",
+      "taint",
+      "claims",
+      "dns",
+      "join",
+      "roll",
+      "leader",
+      "training",
+    ].includes(id)
+      ? 1
+      : 2,
     nodes: names.map((name, i) => [name, i === 2 ? "Degraded" : "Healthy"]),
     edges: [
       [0, 1],
