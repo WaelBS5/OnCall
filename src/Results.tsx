@@ -1,0 +1,134 @@
+import { useState } from "react";
+import {
+  ArrowRight,
+  Copy,
+  Download,
+  RotateCcw,
+  ShieldCheck,
+  Siren,
+} from "lucide-react";
+import { share } from "./engine";
+import { downloadCard } from "./scorecard";
+import { Budget, label, Modal, type Props } from "./shared";
+export function Results({
+  a,
+  c,
+  wins,
+  home,
+  reset,
+}: Props & {
+  wins: number;
+  home: (practice?: boolean) => void;
+  reset: () => void;
+}) {
+  const [message, setMessage] = useState(""),
+    [confirm, setConfirm] = useState(false);
+  const r = a.result!,
+    win = r.cause && r.fix;
+  const text = share(
+    a,
+    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+      ? ""
+      : location.origin,
+  );
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setMessage("Copied to clipboard.");
+    } catch {
+      setMessage("Copy unavailable. Select the text above to copy manually.");
+    }
+  }
+  return (
+    <main className="results wrap">
+      <div className="eyebrow">
+        {label(a)} · {c.title}
+      </div>
+      <h1 className={win ? "good" : r.points ? "amber" : "bad"}>
+        {win ? <ShieldCheck /> : <Siren />}
+        {r.outcome}
+      </h1>
+      <div className="score card">
+        <strong>
+          {r.points}
+          <small>/100</small>
+        </strong>
+        <div>
+          Diagnosis +{r.cause ? 70 : 0} · Mitigation +{r.fix ? 20 : 0} ·
+          Efficiency +{r.bonus}
+          <br />
+          <Budget used={a.opened.length} /> · {a.opened.length} spent
+        </div>
+      </div>
+      <div className="report">
+        <section>
+          <h2>Incident report</h2>
+          {[c.causes, c.fixes].map((options, i) => {
+            const field = i ? "fix" : "cause",
+              selected = options.find((o) => o[0] === a[field])!;
+            return (
+              <div key={field}>
+                <h3 className={r[field] ? "good" : "amber"}>
+                  {r[field] ? "✓" : "✗"} {i ? "Mitigation" : "Root cause"}
+                </h3>
+                <strong>{options.find((o) => o[0] === c[field])![1]}</strong>
+                {!r[field] && (
+                  <p>
+                    Your choice — {selected[1]}. {selected[2]}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+          <p>{c.explanation}</p>
+          <h3>Follow-up</h3>
+          <p>{c.follow}</p>
+        </section>
+        <aside>
+          <div className="card">
+            <h3>Share result</h3>
+            <pre tabIndex={0}>{text}</pre>
+            <button className="primary" onClick={copy}>
+              <Copy size={17} />
+              Copy result
+            </button>
+            <button
+              onClick={() => {
+                try {
+                  downloadCard(a);
+                } catch {
+                  setMessage("Image unavailable. Copy the text above instead.");
+                }
+              }}
+            >
+              <Download size={17} />
+              Save scorecard
+            </button>
+            <div role="status">{message}</div>
+          </div>
+          <p>{wins} day streak · New daily at 00:00 UTC</p>
+          <button onClick={() => home(true)}>
+            Practice incidents <ArrowRight size={16} />
+          </button>
+          {a.practice && (
+            <button onClick={() => setConfirm(true)}>
+              <RotateCcw size={16} />
+              Replay
+            </button>
+          )}
+        </aside>
+      </div>
+      {confirm && (
+        <Modal title="Reset practice?" close={() => setConfirm(false)}>
+          <p>
+            You’ve seen the solution. This replaces your practice result and
+            leaves daily history intact.
+          </p>
+          <button className="primary" onClick={reset}>
+            Reset practice
+          </button>
+        </Modal>
+      )}
+    </main>
+  );
+}
