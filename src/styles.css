@@ -338,7 +338,7 @@ footer {
 small,
 .hint,
 .architecture svg,
-.query svg {
+.query button svg {
   color: var(--muted);
 }
 .metrics {
@@ -456,7 +456,7 @@ small,
   margin-bottom: 4px;
   font-size: 12px;
 }
-.query span:last-child {
+.query > button > span:last-child {
   margin-left: auto;
   font: 12px var(--mono);
   display: flex;
@@ -464,7 +464,7 @@ small,
   gap: 4px;
   white-space: nowrap;
 }
-.query span:last-child:not(.good),
+.query > button > span:last-child:not(.good),
 .query button[aria-expanded="true"] > svg {
   color: var(--amber);
 }
@@ -759,7 +759,7 @@ aside button {
     gap: 7px;
     font-size: 13px;
   }
-  .query span:last-child {
+  .query > button > span:last-child {
     font-size: 11px;
   }
   .query button > svg {

@@ -61,7 +61,7 @@ export function Results({
         </strong>
         <div>
           Diagnosis +{r.cause ? (a.version === 1 ? 70 : 60) : 0} · Mitigation +
-          {r.fix ? 20 : 0} ·{a.version === 1 ? "Efficiency" : "Evidence"} +
+          {r.fix ? 20 : 0} · {a.version === 1 ? "Efficiency" : "Evidence"} +
           {r.bonus} · v{a.version}
           <br />
           <Budget used={a.opened.length} /> · {a.opened.length} spent
