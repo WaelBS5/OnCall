@@ -18,3 +18,9 @@ Use the full Incident shape in `src/incidents.ts` for custom evidence order, tar
 Training-only IDs are assigned to practiceCases in `src/incidents.ts`. Scheduled IDs go in an explicit rotation in `src/engine.ts`. Keep released IDs, option meanings, key clues, schedule arrays and scoring rules immutable. For a future season, choose an unused UTC day boundary and switch to a new version only at that boundary. Test the final old day, first new day and wraparound. Preserve earlier date lookup for score validation, challenges, profiles and archive access. Never schedule an unpublished case as practice.
 
 The state machine, date selection and save decoding live in engine.ts. Storage keys live in storage.ts. Workspace.tsx and Telemetry.tsx handle investigation, Results.tsx and scorecard.ts handle reporting, profile.ts calculates daily summaries and shift.ts owns shared-budget transitions. UI state belongs in React. Keep the scoring and scheduling rules testable without a browser.
+
+## Previewing a draft
+
+Start `npm run dev` and append `?editor` to the printed local site address. A training case is loaded as editable JSON. Give the draft its own ID, edit the full object, then use **Validate**, **Play draft** and **Download JSON**. Invalid drafts stay in the editor for correction. The preview does not save to localStorage or alter the catalog. Download before leaving or reloading. The editor is intentionally absent from production.
+
+Practice packs are declared in the packs object in `src/incidents.ts`. Assign each training ID to exactly one pack. Additions outside those packs enter the daily candidate library, but only explicitly scheduled IDs are playable as daily cases. Keep the two sets disjoint and update tests when expanding the library.

@@ -53,9 +53,9 @@ The incident report connects the release, logs and symptoms. It also explains wh
 
 <h2 align="center" id="choose-your-shift">Choose your shift</h2>
 
-**Daily** &nbsp; Everyone gets the same incident at midnight UTC. Share a spoiler-free scorecard or send the dated challenge to a friend.
+**Daily** &nbsp; Everyone gets the same incident at midnight UTC. Share a [spoiler-free scorecard](docs/assets/scorecard.webp) or send the dated challenge to a friend.
 
-**Practice &amp; Archive** &nbsp; Learn with the interactive tutorial, train on separate cases or revisit a published day without risking your streak.
+**Practice &amp; Archive** &nbsp; Learn with the interactive tutorial, work through nine cases in the Releases, Capacity and Data packs, or revisit a published day without risking your streak. For a race against the clock, start a **10-minute drill**.
 
 **OnCall Shift** &nbsp; Three independent incidents share ten credits. Spend six on the first case and you'll have just four to split between the other two. Switch desks whenever you like and try to beat your best out of 300.
 
