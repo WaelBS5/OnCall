@@ -237,3 +237,18 @@ test("shift enforces ten shared credits, distinct games, recovery and best", asy
   assert.equal(s.best, 240);
   assert.equal(restoreShift("broken", today), null);
 });
+test("all training packs are disjoint, playable and excluded from daily selection", async () => {
+  const { practiceCases, packs } = await import("../src/incidents.ts");
+  const ids = Object.values(packs).flat();
+  assert.equal(ids.length, 9);
+  assert.equal(new Set(ids).size, 9);
+  for (const game of practiceCases) {
+    assert.ok(ids.includes(game.id));
+    let a = fresh(game, today, true);
+    for (const id of game.key.slice(0, 2)) {
+      a = move(game, a, ["open", id]);
+      a = move(game, a, ["cite", id]);
+    }
+    assert.equal(complete(a, game).result.points, 100);
+  }
+});

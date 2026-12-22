@@ -237,6 +237,7 @@ test("challenge links reject future cases, archive and profile isolate history",
   );
   await btn(p, "Profile").click();
   await expect(p.locator(".statGrid strong").nth(2)).toHaveText("1");
+  await expect(p.locator(".recent b")).toHaveCount(1);
   await btn(p, "Previous month").click();
   await btn(p, /2026-12-22/).click();
   await expect(p.locator("h1")).toHaveText("The Phantom Timeout");
@@ -272,6 +273,11 @@ test("shift can resume, spend, finish and retain best without daily progress", a
   }
   await expect(p.locator("h1")).toHaveText("End of shift");
   const best = await p.locator(".statGrid strong").last().innerText();
+  const card = p.waitForEvent("download");
+  await btn(p, "Save shift scorecard").click();
+  const file = await card;
+  expect(file.suggestedFilename()).toBe("OnCall-Shift.png");
+  await file.saveAs(test.info().outputPath("shift.png"));
   await btn(p, "New shift").click();
   await expect(p.locator(".statGrid strong").last()).toHaveText(best);
   await btn(p, "Back to daily").click();
@@ -357,4 +363,57 @@ test("training packs and timed drill preserve the deadline across reloads", asyn
   await btn(p, "Back to practice").click();
   await btn(p, "Profile").click();
   await expect(p.locator(".statGrid strong").nth(2)).toHaveText("0");
+});
+test("an original completion stays final and an unfinished legacy attempt upgrades", async ({
+  page: p,
+}) => {
+  await p.evaluate(() => {
+    const old = {
+      version: 1,
+      date: "2026-12-22",
+      practice: false,
+      id: "phantom",
+      opened: ["pool", "errors", "release"],
+      cause: "pool",
+      fix: "restore",
+      result: {
+        cause: true,
+        fix: true,
+        bonus: 5,
+        points: 95,
+        outcome: "Resolved",
+      },
+      completed: "2026-12-22T21:00:00.000Z",
+    };
+    localStorage.setItem("oncall.v1.daily.2026-12-22", JSON.stringify(old));
+    localStorage.setItem(
+      "oncall.v1.daily.2026-12-23",
+      JSON.stringify({
+        version: 1,
+        date: "2026-12-23",
+        practice: false,
+        id: "echo",
+        opened: ["retry"],
+        cause: "storm",
+        fix: "",
+      }),
+    );
+  });
+  await p.reload();
+  await btn(p, "View result").click();
+  await expect(p.locator(".score strong")).toHaveText("95/100");
+  await expect(p.locator(".score")).toContainText("v1");
+  await p.clock.setFixedTime(new Date("2026-12-23T12:00:00Z"));
+  await btn(p, "Daily").click();
+  await btn(p, "Resume").click();
+  await expect(p.locator(".budget")).toContainText("5/6");
+  await btn(p, "Diagnose").click();
+  await expect(p.locator("input[name=cause]").first()).toBeChecked();
+  await p.getByRole("checkbox").check();
+  await p.locator("input[name=fix]").last().check();
+  await btn(p, "Review").click();
+  await btn(p, "Submit response").click();
+  await expect(p.locator(".score strong")).toHaveText("90/100");
+  await expect(p.locator(".score")).toContainText("v2");
+  await expect(p.locator("aside p")).toContainText("2 day streak");
 });
