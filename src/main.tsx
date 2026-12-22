@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   daily,
+  datesThrough,
   fresh,
   move,
   streak,
@@ -21,7 +22,7 @@ import {
   type Attempt,
   type Move,
 } from "./engine";
-import { cases, type Incident } from "./incidents";
+import { library, practiceCases, cases, type Incident } from "./incidents";
 import { Modal, Severity } from "./shared";
 import { Workspace } from "./Workspace";
 import { Results } from "./Results";
@@ -32,7 +33,7 @@ import "@fontsource/ibm-plex-mono/latin-400.css";
 import "./styles.css";
 
 import { cue, soundEnabled, toggleSound } from "./sound";
-validate(cases);
+validate(library);
 const startLabel = (a: Attempt | null) =>
   a?.result ? "View result" : a ? "Resume" : "Investigate";
 function Help() {
@@ -99,6 +100,7 @@ function App() {
     [practice, setPractice] = useState(false),
     [help, setHelp] = useState(false);
   const [a, setAttempt] = useState<Attempt | null>(null);
+  const [archive, setArchive] = useState(false);
   const [, refresh] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setDate(utc()), 5000);
@@ -107,8 +109,9 @@ function App() {
         prev
           ? load(
               prev.date,
-              cases.find((c) => c.id === prev.id),
+              library.find((c) => c.id === prev.id),
               prev.practice,
+              prev.archive,
             ) || prev
           : null,
       );
@@ -122,29 +125,33 @@ function App() {
     };
   }, []);
   const { incident, number } = daily(date);
-  const c = cases.find((x) => x.id === a?.id) || incident;
+  const c = library.find((x) => x.id === a?.id) || incident;
   const wins = streak(date, (d) => load(d));
-  function home(p = false) {
+  function home(p = false, history = false) {
+    setArchive(history);
     setDate(utc());
     setPractice(p);
     setAttempt(null);
     window.scrollTo(0, 0);
   }
-  function start(game: Incident, reset = false) {
+  function start(game: Incident, reset = false, historical?: string) {
     const current = utc();
     if (!reset && date !== current) {
       home(practice);
       return;
     }
-    const saved = reset ? null : load(date, game, practice);
-    const state = saved || fresh(game, date, practice);
+    const saved = reset ? null : load(date, game, practice, historical);
+    const state = saved || {
+      ...fresh(game, date, practice),
+      archive: historical,
+    };
     if (!saved) save(state);
     setAttempt(state);
     window.scrollTo(0, 0);
   }
   function dispatch(m: Move) {
     if (!a) return;
-    const prev = load(a.date, c, a.practice) || a;
+    const prev = load(a.date, c, a.practice, a.archive) || a;
     const next = move(c, prev, m);
     if (next !== prev) {
       save(next);
@@ -173,7 +180,7 @@ function App() {
           a={a}
           c={c}
           dispatch={dispatch}
-          back={() => home(a.practice)}
+          back={() => home(a.practice, !!a.archive)}
           help={() => setHelp(true)}
         />
       ) : (
@@ -187,8 +194,14 @@ function App() {
                 <button aria-pressed={!practice} onClick={() => home()}>
                   Daily
                 </button>
-                <button aria-pressed={practice} onClick={() => home(true)}>
+                <button
+                  aria-pressed={practice && !archive}
+                  onClick={() => home(true)}
+                >
                   Practice
+                </button>
+                <button aria-pressed={archive} onClick={() => home(true, true)}>
+                  Archive
                 </button>
               </nav>
               <button
@@ -207,8 +220,41 @@ function App() {
               c={c}
               wins={wins}
               home={home}
-              reset={() => start(c, true)}
+              reset={() => start(c, true, a.archive)}
             />
+          ) : archive ? (
+            <main className="wrap results">
+              <h1>Incident archive</h1>
+              <p>
+                Replay published incidents without changing your daily record.
+              </p>
+              {datesThrough(date).length <= 1 && (
+                <p>
+                  The first case unlocks here after day #001 ends at midnight
+                  UTC.
+                </p>
+              )}
+              {datesThrough(date)
+                .slice(0, -1)
+                .reverse()
+                .map((d) => {
+                  const { incident: g, number: n } = daily(d);
+                  return (
+                    <article className="card incident" key={d}>
+                      <div>
+                        <small>
+                          #{n} · {d} · {g.level}
+                        </small>
+                        <h2>{g.title}</h2>
+                        <p>{g.discipline}</p>
+                      </div>
+                      <button onClick={() => start(g, false, d)}>
+                        {startLabel(load(date, g, true, d))}
+                      </button>
+                    </article>
+                  );
+                })}
+            </main>
           ) : (
             <main>
               <section className="hero">
@@ -239,10 +285,7 @@ function App() {
                 </div>
               </section>
               <div className={"wrap landing" + (practice ? " archive" : "")}>
-                {(practice
-                  ? cases.filter((x) => x !== incident)
-                  : [incident]
-                ).map((game) => {
+                {(practice ? practiceCases : [incident]).map((game) => {
                   const progress = load(date, game, practice);
                   return (
                     <article className="card incident" key={game.id}>
@@ -261,6 +304,9 @@ function App() {
                           <Severity c={game} />
                         </div>
                         <h2>{game.title}</h2>
+                        <small className="amber">
+                          {game.level} · {game.discipline}
+                        </small>
                         <p>{game.brief}</p>
                       </div>
                       <div className="launch">

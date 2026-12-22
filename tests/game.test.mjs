@@ -100,7 +100,7 @@ test("share includes only progress, score and optional origin", () => {
 });
 test("UTC epoch, wraparound and pre-epoch selection", () => {
   assert.equal(utc(Date.parse("2026-12-22T01:30:00+02:00")), "2026-12-21");
-  assert.equal(daily("2026-12-21").incident, cases.at(-1));
+  assert.equal(daily("2026-12-21").incident, cases[6]);
   assert.deepEqual(daily(today), { incident: c, number: "001" });
   assert.equal(daily("2026-12-23").incident, cases[1]);
   assert.equal(
@@ -178,4 +178,24 @@ test("v2 awards only relevant, revealed citations with a correct diagnosis", () 
   assert.equal(complete(a).result.points, 100);
   assert.equal(complete(a, c, "tls").result.points, 20);
   assert.deepEqual(decode(JSON.stringify(a), c, today), a);
+});
+test("schedule preserves launch week and has thirty distinct dated cases", async () => {
+  const { scheduleV2, datesThrough } = await import("../src/engine.ts");
+  const { practiceCases, library } = await import("../src/incidents.ts");
+  validate(library);
+  assert.deepEqual(scheduleV2.slice(0, 7), [
+    "phantom",
+    "echo",
+    "expiry",
+    "drafts",
+    "canary",
+    "minutes",
+    "shard",
+  ]);
+  assert.equal(new Set(scheduleV2).size, 30);
+  assert.deepEqual(
+    datesThrough("2027-01-20").map((d) => daily(d).incident.id),
+    scheduleV2,
+  );
+  assert.ok(practiceCases.every((c) => !scheduleV2.includes(c.id)));
 });

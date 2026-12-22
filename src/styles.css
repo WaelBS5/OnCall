@@ -945,3 +945,26 @@ aside button {
   border-radius: 50%;
   background: var(--amber);
 }
+.incident small + p,
+.workspace h1 + small + p {
+  margin-top: 8px;
+}
+.results > p,
+.results > .incident {
+  margin: 18px 0;
+}
+@media (max-width: 850px) {
+  header:not(.bar) .row {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 12px;
+  }
+  nav {
+    order: 3;
+    flex: 0 0 100%;
+    justify-content: space-between;
+    height: 44px;
+    gap: 4px;
+    margin: 0;
+  }
+}

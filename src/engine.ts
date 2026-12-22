@@ -1,12 +1,28 @@
-import { cases, type Incident } from "./incidents.ts";
+import { lookup, type Incident } from "./incidents.ts";
 export const limit = 6;
-const day = 86400000;
+export const day = 86400000;
 export const utc = (now = Date.now()) =>
   new Date(now).toISOString().slice(0, 10);
+export const epoch = "2026-12-22";
+export const scheduleV1 =
+  "phantom echo expiry drafts canary minutes shard".split(" ");
+export const scheduleV2 = [
+  ...scheduleV1,
+  ..."index lock ports dns mtu probe taint claims skew vary poison vectors loop tokens join midnight roll leader burst ttl oom fanout batch".split(
+    " ",
+  ),
+];
+export function datesThrough(today: string) {
+  const count = Math.floor((Date.parse(today) - Date.parse(epoch)) / day) + 1;
+  return Array.from({ length: Math.max(0, count) }, (_, i) =>
+    utc(Date.parse(epoch) + i * day),
+  );
+}
 export function daily(date: string) {
   const i = (Date.parse(date) - Date.UTC(2026, 11, 22)) / day;
+  const cycle = i < 7 ? scheduleV1 : scheduleV2;
   return {
-    incident: cases[((i % cases.length) + cases.length) % cases.length],
+    incident: lookup(cycle[((i % cycle.length) + cycle.length) % cycle.length]),
     number:
       i < 0
         ? "P" + Math.abs(i).toString().padStart(3, "0")
@@ -62,6 +78,7 @@ export type Attempt = {
   cited: string[];
   date: string;
   practice: boolean;
+  archive?: string;
   id: string;
   opened: string[];
   cause: string;

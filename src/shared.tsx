@@ -3,7 +3,11 @@ import { TriangleAlert, X } from "lucide-react";
 import { daily, limit, type Attempt } from "./engine";
 import type { Incident } from "./incidents";
 export const label = (a: Attempt) =>
-  a.practice ? "Practice" : "Daily #" + daily(a.date).number;
+  a.archive
+    ? "Archive #" + daily(a.archive).number
+    : a.practice
+      ? "Practice"
+      : "Daily #" + daily(a.date).number;
 export function Modal({
   title,
   close,

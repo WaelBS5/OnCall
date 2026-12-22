@@ -987,3 +987,12 @@ export const cases: Incident[] = originals.map((c) => {
   const [level, discipline, clues] = guides[c.id];
   return { ...c, level, discipline, key: clues.split(" ") };
 });
+import { additions } from "./catalog.ts";
+export const practiceCases = additions.filter((c) =>
+  ["training", "quota", "format"].includes(c.id),
+);
+cases.push(...additions.filter((c) => !practiceCases.includes(c)));
+export const library = [...cases, ...practiceCases];
+export function lookup(id: string) {
+  return library.find((c) => c.id === id)!;
+}
