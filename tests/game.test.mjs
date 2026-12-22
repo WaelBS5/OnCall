@@ -61,7 +61,7 @@ test("requires both valid options, allows revisions and freezes completed games"
   const partial = move(c, a, ["cause", "redis"]);
   assert.equal(move(c, partial, ["submit"]), partial);
   const done = complete(partial);
-  assert.equal(done.result.points, 100);
+  assert.equal(done.result.points, 80);
   for (const action of [
     ["submit"],
     ["cause", "tls"],
@@ -71,7 +71,7 @@ test("requires both valid options, allows revisions and freezes completed games"
     assert.equal(move(c, done, action), done);
 });
 test("all outcomes and efficiency rounding across every budget", () => {
-  let a = fresh(c, today);
+  let a = { ...fresh(c, today), version: 1 };
   for (const [used, bonus] of [10, 8, 6, 5, 3, 1, 0].entries()) {
     for (const [cause, fix, outcome, points] of [
       ["pool", "restore", "Resolved", 90 + bonus],
@@ -87,7 +87,11 @@ test("all outcomes and efficiency rounding across every budget", () => {
   }
 });
 test("share includes only progress, score and optional origin", () => {
-  const a = complete({ ...fresh(c, today), opened: ["routes", "db", "pool"] });
+  const a = complete({
+    ...fresh(c, today),
+    version: 1,
+    opened: ["routes", "db", "pool"],
+  });
   assert.equal(
     share(a),
     "OnCall · Daily #001\nRESOLVED — 95/100\nInvestigation: 3/6\nDiagnosis ✓ | Mitigation ✓\nCan you beat my score?",
@@ -143,4 +147,35 @@ test("streak counts each solved UTC date once and stops at gaps, losses and prac
   assert.equal(count(), 1);
   entries.set(dates[2], complete(fresh(c, dates[2]), c, "tls"));
   assert.equal(count(), 0);
+});
+test("v1 completions remain final while ongoing investigations upgrade", () => {
+  const old = complete({
+    ...fresh(c, today),
+    version: 1,
+    opened: ["db", "errors", "pool"],
+  });
+  delete old.pins;
+  delete old.cited;
+  const loaded = decode(JSON.stringify(old), c, today);
+  assert.equal(loaded.result.points, 95);
+  assert.equal(loaded.version, 1);
+  delete old.completed;
+  delete old.result;
+  const upgraded = decode(JSON.stringify(old), c, today);
+  assert.equal(upgraded.version, 2);
+  assert.deepEqual(upgraded.opened, old.opened);
+});
+test("v2 awards only relevant, revealed citations with a correct diagnosis", () => {
+  let a = fresh(c, today);
+  assert.equal(move(c, a, ["cite", "pool"]), a);
+  for (const id of ["db", "errors", "pool"]) a = move(c, a, ["open", id]);
+  a = move(c, a, ["pin", "pool"]);
+  a = move(c, a, ["cite", "db"]);
+  a = move(c, a, ["cite", "errors"]);
+  assert.equal(move(c, a, ["cite", "pool"]), a);
+  assert.equal(complete(a).result.points, 90);
+  a = move(c, move(c, a, ["cite", "db"]), ["cite", "pool"]);
+  assert.equal(complete(a).result.points, 100);
+  assert.equal(complete(a, c, "tls").result.points, 20);
+  assert.deepEqual(decode(JSON.stringify(a), c, today), a);
 });

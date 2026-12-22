@@ -36,6 +36,9 @@ export function validate(data: Incident[]) {
         : ["0-1", "1-2", "2-3", "2-4"];
     const edges = c.edges.map(([a, b]) => a + "-" + b).sort();
     if (
+      c.key.length < 2 ||
+      !unique(c.key) ||
+      !c.key.every((id) => c.queries.some((q) => q[0] === id)) ||
       c.queries.length !== 8 ||
       !unique(c.queries.map(([id]) => id)) ||
       !unique(c.queries.map((q) => q[3])) ||
@@ -54,7 +57,9 @@ export function validate(data: Incident[]) {
   }
 }
 export type Attempt = {
-  version: 1;
+  version: 1 | 2;
+  pins: string[];
+  cited: string[];
   date: string;
   practice: boolean;
   id: string;
@@ -66,7 +71,9 @@ export type Attempt = {
 };
 export function fresh(c: Incident, date: string, practice = false): Attempt {
   return {
-    version: 1,
+    version: 2,
+    pins: [],
+    cited: [],
     date,
     practice,
     id: c.id,
@@ -78,14 +85,17 @@ export function fresh(c: Incident, date: string, practice = false): Attempt {
 export function score(c: Incident, a: Attempt) {
   const cause = c.cause === a.cause,
     fix = c.fix === a.fix;
-  const bonus = cause
-    ? Math.floor((10 * (limit - a.opened.length)) / limit)
-    : 0;
+  const legacy = a.version === 1;
+  const bonus = !cause
+    ? 0
+    : legacy
+      ? Math.floor((10 * (limit - a.opened.length)) / limit)
+      : 10 * a.cited.filter((id) => c.key.includes(id)).length;
   return {
     cause,
     fix,
     bonus,
-    points: (cause ? 70 : 0) + (fix ? 20 : 0) + bonus,
+    points: (cause ? (legacy ? 70 : 60) : 0) + (fix ? 20 : 0) + bonus,
     outcome: cause
       ? fix
         ? "Resolved"
@@ -95,7 +105,8 @@ export function score(c: Incident, a: Attempt) {
         : "Incident unresolved",
   };
 }
-export type Move = ["open" | "cause" | "fix", string] | ["submit"];
+export type Move =
+  ["pin" | "cite" | "open" | "cause" | "fix", string] | ["submit"];
 export function move(c: Incident, a: Attempt, [action, id]: Move): Attempt {
   if (a.result || a.id !== c.id) return a;
   const valid = (field: "cause" | "fix", key?: string) =>
@@ -104,6 +115,16 @@ export function move(c: Incident, a: Attempt, [action, id]: Move): Attempt {
     return valid("cause", a.cause) && valid("fix", a.fix)
       ? { ...a, result: score(c, a), completed: new Date().toISOString() }
       : a;
+  if (action === "pin" || action === "cite") {
+    if (!id || !a.opened.includes(id)) return a;
+    const field = action === "pin" ? "pins" : "cited";
+    const list = a[field];
+    if (action === "cite" && list.length >= 2 && !list.includes(id)) return a;
+    return {
+      ...a,
+      [field]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id],
+    };
+  }
   if (action === "open")
     return id &&
       c.queries.some((q) => q[0] === id) &&
@@ -123,7 +144,7 @@ export function decode(
     const a = JSON.parse(raw || "null");
     if (
       !a ||
-      a.version !== 1 ||
+      ![1, 2].includes(a.version) ||
       a.practice !== practice ||
       a.id !== c.id ||
       (!practice && a.date !== date) ||
@@ -141,8 +162,21 @@ export function decode(
       safe.fix !== a.fix
     )
       return null;
+    if (a.version === 2) {
+      for (const field of ["pins", "cited"] as const) {
+        const ids = a[field];
+        if (
+          !Array.isArray(ids) ||
+          new Set(ids).size !== ids.length ||
+          !ids.every((id) => safe.opened.includes(id))
+        )
+          return null;
+        safe[field] = ids;
+      }
+      if (safe.cited.length > 2) return null;
+    }
     if ("result" in a || "completed" in a) {
-      const submitted = move(c, safe, ["submit"]);
+      const submitted = move(c, { ...safe, version: a.version }, ["submit"]);
       if (
         !submitted.result ||
         typeof a.completed !== "string" ||

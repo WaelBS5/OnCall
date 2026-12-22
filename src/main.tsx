@@ -53,9 +53,8 @@ function Help() {
       </p>
       <h3>3. Score up to 100</h3>
       <p>
-        Earn 70 for the cause and 20 for the fix. With a correct cause, earn
-        another 10 × unused credits ÷ 6, rounded down. Even a blind guess can
-        score 100.
+        Earn 60 for the cause, 20 for the fix and 10 per relevant clue cited
+        with the correct cause. Cite up to two. Pin clues to keep them handy.
       </p>
       <p>
         Resolve both parts on consecutive UTC days to build a streak. Progress

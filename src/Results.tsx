@@ -54,8 +54,9 @@ export function Results({
           <small>/100</small>
         </strong>
         <div>
-          Diagnosis +{r.cause ? 70 : 0} · Mitigation +{r.fix ? 20 : 0} ·
-          Efficiency +{r.bonus}
+          Diagnosis +{r.cause ? (a.version === 1 ? 70 : 60) : 0} · Mitigation +
+          {r.fix ? 20 : 0} ·{a.version === 1 ? "Efficiency" : "Evidence"} +
+          {r.bonus} · v{a.version}
           <br />
           <Budget used={a.opened.length} /> · {a.opened.length} spent
         </div>
@@ -80,6 +81,35 @@ export function Results({
               </div>
             );
           })}
+          <h3>How it unfolded</h3>
+          <ol className="chain">
+            {c.key.map((id) => {
+              const [, cat, target, , content] = c.queries.find(
+                (q) => q[0] === id,
+              )!;
+              return (
+                <li key={id}>
+                  <small>
+                    {cat} · {target} ·{" "}
+                    {a.cited.includes(id)
+                      ? "Cited"
+                      : a.opened.includes(id)
+                        ? "Viewed"
+                        : "Missed"}
+                  </small>
+                  <pre>{content}</pre>
+                </li>
+              );
+            })}
+          </ol>
+          {a.cited
+            .filter((id) => !c.key.includes(id))
+            .map((id) => (
+              <p key={id}>
+                {c.queries.find((q) => q[0] === id)![3]} provided context but
+                didn’t establish the failure mechanism.
+              </p>
+            ))}
           <p>{c.explanation}</p>
           <h3>Follow-up</h3>
           <p>{c.follow}</p>

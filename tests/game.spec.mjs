@@ -50,12 +50,17 @@ for (const width of [1440, 375]) {
       await btn(p, "Diagnose").click();
       await expect(btn(p, "Review")).toBeDisabled();
       await p.locator("input[name=cause]").first().check();
+      for (const item of (await p.locator("input[type=checkbox]").all()).slice(
+        0,
+        2,
+      ))
+        await item.check();
       await p.keyboard.press("Escape");
       await p.reload();
       await btn(p, "Resume").click();
       await expect(p.locator(".budget")).toContainText("3/6");
       await submit(p, 1, 2);
-      await expect(p.locator(".score strong")).toHaveText("95/100");
+      await expect(p.locator(".score strong")).toHaveText("100/100");
       await p.screenshot({
         path: test.info().outputPath("result.png"),
         fullPage: true,
@@ -63,7 +68,7 @@ for (const width of [1440, 375]) {
       await context.grantPermissions(["clipboard-write", "clipboard-read"]);
       await btn(p, "Copy result").click();
       expect(await p.evaluate(() => navigator.clipboard.readText())).toContain(
-        "RESOLVED — 95/100",
+        "RESOLVED — 100/100",
       );
       const download = p.waitForEvent("download");
       await btn(p, "Save scorecard").click();
@@ -92,7 +97,7 @@ for (const width of [1440, 375]) {
       }
       await p.reload();
       await btn(p, "View result").click();
-      await expect(p.locator(".score strong")).toHaveText("95/100");
+      await expect(p.locator(".score strong")).toHaveText("100/100");
       await expect(p.locator("aside p")).toContainText("1 day streak");
     },
   );
@@ -113,6 +118,11 @@ test("failure after exhaustion, revisions and clipboard fallback", async ({
   await btn(p, "Review").click();
   await btn(p, "Edit choices").click();
   await p.locator("input[name=cause]").first().check();
+  for (const item of (await p.locator("input[type=checkbox]").all()).slice(
+    0,
+    2,
+  ))
+    await item.check();
   await btn(p, "Review").click();
   await btn(p, "Submit response").click();
   await expect(p.locator("h1")).toHaveText("Incident unresolved");
@@ -148,7 +158,7 @@ test("storage unavailable still allows a session and warns on reload risk", asyn
   await btn(p, "Resume").click();
   await submit(p, 1, 1);
   await expect(p.locator("h1")).toHaveText("Root cause found");
-  await expect(p.locator(".score strong")).toHaveText("78/100");
+  await expect(p.locator(".score strong")).toHaveText("60/100");
 });
 test("two tabs share reveals and final result", async ({
   page: p,

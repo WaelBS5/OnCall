@@ -7,7 +7,11 @@ type Evidence = [
   content: string,
 ];
 type Option = [id: string, label: string, reason: string];
+export type Level = "Junior" | "Mid-level" | "Senior" | "Staff";
 export interface Incident {
+  level: Level;
+  discipline: string;
+  key: string[];
   id: string;
   title: string;
   severity: number;
@@ -25,7 +29,7 @@ export interface Incident {
   explanation: string;
   follow: string;
 }
-export const cases: Incident[] = [
+const originals: Omit<Incident, "level" | "discipline" | "key">[] = [
   {
     id: "phantom",
     title: "The Phantom Timeout",
@@ -969,3 +973,17 @@ export const cases: Incident[] = [
       "Alert on maximum partition lag alongside fleet averages and load-test skewed room sizes.",
   },
 ];
+
+const guides: Record<string, [Level, string, string]> = {
+  phantom: ["Junior", "Databases", "release pool span errors"],
+  echo: ["Mid-level", "Queues", "config retry span mix"],
+  expiry: ["Mid-level", "Caching", "change keys miss sql"],
+  drafts: ["Senior", "Distributed systems", "routes delay session browser"],
+  canary: ["Junior", "Deployment", "probe canary refusal split"],
+  minutes: ["Staff", "Data engineering", "release clock water late"],
+  shard: ["Senior", "Queues", "diff hot lag worker"],
+};
+export const cases: Incident[] = originals.map((c) => {
+  const [level, discipline, clues] = guides[c.id];
+  return { ...c, level, discipline, key: clues.split(" ") };
+});
