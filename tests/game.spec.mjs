@@ -70,6 +70,10 @@ for (const width of [1440, 375]) {
       for (const [index, cause, fix] of [
         [0, 0, 3],
         [1, 3, 0],
+        [2, 2, 1],
+        [3, 4, 2],
+        [4, 1, 0],
+        [5, 2, 1],
       ]) {
         await p.locator(".incident button").nth(index).click();
         await fit(p);

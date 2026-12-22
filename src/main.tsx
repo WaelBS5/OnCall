@@ -116,8 +116,9 @@ function Help() {
       </p>
       <p>
         Resolve both parts on consecutive UTC days to build a streak. Progress
-        stays in this browser. The three incidents repeat every three days.
-        Practice can be replayed and never affects your streak.
+        stays in this browser. The {cases.length} incidents repeat every{" "}
+        {cases.length} days. Practice can be replayed and never affects your
+        streak.
       </p>
     </>
   );
