@@ -10,7 +10,7 @@
   --red: #ff8479;
   --mono: "IBM Plex Mono", monospace;
   font:
-    16px "Inter Variable",
+    16px "IBM Plex Sans",
     sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -42,7 +42,7 @@ button {
   color: inherit;
   background: #20252b;
   border: 1px solid #373d45;
-  border-radius: 8px;
+  border-radius: 4px;
   justify-content: center;
   padding: 11px 16px;
   font-weight: 580;
@@ -67,6 +67,7 @@ fieldset:disabled {
   outline-offset: 3px;
 }
 button.primary {
+  box-shadow: 0 3px #ab6834;
   color: #211a11;
   background: var(--amber);
   border: 0;
@@ -98,9 +99,18 @@ h3,
 p {
   margin: 0;
 }
+@font-face {
+  font-family: "Exo 2";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/exo-2/files/exo-2-latin-wght-normal.woff2")
+    format("woff2");
+}
 h1,
-h2 {
-  letter-spacing: -0.04em;
+h2,
+.brand {
+  font-family: "Exo 2", sans-serif;
+  letter-spacing: -0.025em;
 }
 h2 {
   font-size: 24px;
@@ -203,8 +213,8 @@ footer,
   font-size: clamp(40px, 4.65vw, 66px);
   line-height: 1.06;
   font-weight: 750;
-  margin: 22px 0 20px;
-  letter-spacing: -0.055em;
+  margin: 0 0 20px;
+  letter-spacing: -0.03em;
 }
 em {
   font-style: normal;
@@ -221,7 +231,7 @@ em {
 dialog {
   background: var(--panel);
   border: 1px solid #343941;
-  border-radius: 15px;
+  border-radius: 5px;
 }
 .incident {
   display: flex;
@@ -247,19 +257,15 @@ dialog {
 }
 .severity {
   gap: 6px;
-  border: 1px solid #ee726449;
+
   color: var(--red);
-  background: #ed716415;
-  border-radius: 5px;
-  padding: 3px 7px;
+
   font-size: 12px;
   letter-spacing: 0.035em;
   white-space: nowrap;
 }
 .s2 {
   color: var(--amber);
-  background: #ffc16b11;
-  border-color: #ffc16b44;
 }
 .rules,
 footer {
@@ -363,15 +369,15 @@ small,
 }
 .map {
   position: relative;
-  height: 265px;
+  height: 280px;
   margin: 12px;
-  background: radial-gradient(#30353c 1px, transparent 1px) 0 0/14px 14px;
+  background: radial-gradient(#303c48 1px, transparent 1px) 0 0/14px 14px;
 }
 .map > svg {
   width: 100%;
   height: 100%;
   fill: none;
-  stroke: #929cab;
+  stroke: #7a9db7;
 }
 .map path {
   stroke-width: 1.5;
@@ -381,10 +387,10 @@ small,
 .node {
   position: absolute;
   transform: translate(-50%, -50%);
-  background: #21262d;
-  border: 1px solid #414854;
+  background: #19212c;
+  border: 1px solid #495769;
   width: 28%;
-  border-radius: 9px;
+  border-radius: 3px;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -416,7 +422,7 @@ small,
 }
 .evidence {
   align-self: start;
-  padding: 20px 24px 8px;
+  padding: 0;
 }
 .evidence .row button,
 .filters button {
@@ -520,13 +526,13 @@ label {
   gap: 10px;
   align-items: center;
   cursor: pointer;
+  min-height: 44px;
   padding: 9px 10px;
   font-size: 14px;
   line-height: 1.4;
   border-radius: 6px;
 }
-label:hover,
-label:has(:checked) {
+label:hover {
   background: #ffffff0b;
 }
 input {
@@ -734,7 +740,7 @@ aside button {
     font-size: 19px;
   }
   .map {
-    height: 230px;
+    height: 250px;
     margin: 5px;
   }
   .node {
@@ -745,7 +751,7 @@ aside button {
     font-size: 11px;
   }
   .evidence {
-    padding: 14px 12px 4px;
+    padding: 16px 0 4px;
   }
   .filters {
     gap: 0;
@@ -811,40 +817,31 @@ aside button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.archive {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+
+.training {
+  padding: 46px 0 14px;
 }
-.archive .incident {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  margin: 0;
-  padding: 26px;
-  gap: 22px;
+.training h1 {
+  font-size: clamp(34px, 4vw, 48px);
+  margin-bottom: 10px;
 }
-.archive h2 {
-  font-size: 25px;
-}
-.archive .flex,
 .archive .launch {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.archive .primary {
-  padding: 10px 14px;
-  font-size: 14px;
-  gap: 12px;
-  margin: 0;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
   flex-shrink: 0;
-  width: auto;
 }
-.archive footer {
-  grid-column: 1/-1;
+.archive .flex {
+  justify-content: start;
 }
+.archive .dispatch {
+  color: var(--amber);
+  background: transparent;
+}
+.archive .dispatch:hover:enabled {
+  background: #30271d;
+}
+
 .archive small {
   font-size: 12px;
 }
@@ -854,19 +851,12 @@ aside button {
   background: #281d1f;
   font-size: 14px;
 }
-@media (max-width: 850px) {
-  .archive {
-    grid-template-columns: 100%;
-  }
-  .archive .incident {
-    padding: 19px;
-  }
-}
+
 @media (prefers-reduced-motion: no-preference) {
   .map path {
-    animation: flow 1.6s linear infinite;
+    animation: flow 1.6s linear 3;
   }
-  .query pre,
+  .signal,
   dialog[open],
   .results {
     animation: enter 0.18s ease-out;
@@ -904,8 +894,8 @@ aside button {
 }
 .signal {
   padding: 12px;
-  background: #101316;
-  border-radius: 8px;
+  background: #191f26;
+  border-left: 2px solid var(--mint);
 }
 .signal pre,
 .chain pre {
@@ -972,7 +962,7 @@ aside button {
 .columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 0 24px;
   margin: 20px 0;
 }
 .columns {
@@ -980,7 +970,7 @@ aside button {
 }
 .statGrid .card,
 .columns .card {
-  padding: 21px;
+  padding: 18px 0;
 }
 .statGrid strong {
   display: block;
@@ -1015,7 +1005,7 @@ progress {
   }
   .statGrid .card,
   .columns .card {
-    padding: 14px;
+    padding: 14px 0;
   }
   .columns {
     grid-template-columns: 100%;
@@ -1074,7 +1064,7 @@ button.tutorial {
   grid-template-columns: repeat(3, 1fr);
 }
 .shift .incident {
-  padding: 21px 26px;
+  padding: 21px 0;
 }
 .shift .incident h2 {
   font-size: 23px;
@@ -1091,7 +1081,7 @@ button.tutorial {
     gap: 6px;
   }
   .shift .statGrid .card {
-    padding: 9px;
+    padding: 12px 0;
   }
   .shift .statGrid small {
     font-size: 11px;
@@ -1100,7 +1090,7 @@ button.tutorial {
     font-size: 20px;
   }
   .shift .incident {
-    padding: 16px;
+    padding: 16px 0;
   }
   .shift .incident button {
     margin-top: 10px;
@@ -1111,10 +1101,10 @@ button.tutorial {
   }
 }
 @font-face {
-  font-family: "Inter Variable";
-  font-weight: 100 900;
+  font-family: "IBM Plex Sans";
+  font-weight: 100 700;
   font-display: swap;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+  src: url("@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2")
     format("woff2");
 }
 @font-face {
@@ -1182,4 +1172,210 @@ button.tutorial {
 }
 .shift .primary {
   margin-bottom: 13px;
+}
+
+/* Daily dispatch and the case lists */
+.landing:not(.archive) .incident {
+  border: 0;
+  border-top: 1px solid #49515d;
+  background: #1b2028;
+  border-radius: 0;
+}
+:is(.archive, .history, .shift) .incident,
+.statGrid .card,
+.columns .card {
+  border: 0;
+  border-top: 1px solid #38404a;
+  border-radius: 0;
+  background: none;
+}
+:is(.archive, .history, .shift) .incident {
+  margin: 0;
+  padding: 22px 0;
+}
+.history .incident h2 {
+  font-size: 22px;
+  margin: 5px 0;
+}
+.archive .incident h2 {
+  font-size: 26px;
+  margin: 7px 0;
+}
+.archive .eyebrow {
+  color: var(--muted);
+}
+.archive .summary p {
+  font-size: 15px;
+  max-width: 65ch;
+}
+.history .incident:last-child,
+.shift .incident:last-of-type {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 22px;
+}
+.history .incident:first-of-type {
+  margin-top: 24px;
+}
+.statGrid small {
+  display: block;
+}
+.profile .recent {
+  padding: 20px;
+  margin-bottom: 32px;
+}
+.pager {
+  width: 86px;
+  float: right;
+}
+.callout {
+  max-width: 660px;
+  padding-top: clamp(40px, 20vh, 210px);
+}
+.callout .pager {
+  float: none;
+  width: 156px;
+  margin: 0 0 30px;
+}
+.callout p {
+  max-width: 56ch;
+}
+.callout .primary {
+  margin-top: 12px;
+}
+.score {
+  border-width: 1px 0;
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 0;
+}
+.report aside .card {
+  border: 0;
+}
+/* Console, selectors and controls */
+.architecture {
+  background: #121820;
+}
+.architecture h3 {
+  background: #1b232d;
+}
+.node:has(.bad):not([aria-pressed="true"]) {
+  border-color: #b66663;
+  background: #2c2025;
+}
+.node:hover:enabled {
+  border-color: var(--amber);
+}
+.evidence h2 {
+  margin-bottom: 3px;
+}
+.evidence .row {
+  min-height: 53px;
+}
+.evidence .filters button,
+.packs .flex button {
+  min-height: 42px;
+  border-radius: 0;
+}
+.filters button[aria-pressed="true"],
+.packs .flex button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--amber);
+  background: none;
+}
+.query button {
+  border-radius: 0;
+  padding-inline: 8px;
+}
+.query button:hover:enabled,
+.query button[aria-expanded="true"] {
+  background: #1a222b;
+}
+.query > button > span:last-child:not(.good) {
+  color: #bac6d3;
+}
+.query > button:hover:enabled > span:last-child:not(.good) {
+  color: var(--amber);
+}
+.trail button,
+.query button.pin {
+  min-height: 42px;
+  padding-inline: 8px;
+}
+dialog {
+  border-radius: 0;
+  border-color: #515967;
+}
+label:has(:checked) {
+  background: #342c22;
+  box-shadow: inset 0 0 0 1px #ad834c;
+}
+input {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+button.primary:active:enabled {
+  box-shadow: 0 1px #ab6834;
+  transform: translateY(2px);
+}
+button:enabled {
+  cursor: pointer;
+}
+html {
+  scroll-padding-top: 80px;
+}
+@media (max-width: 709px) {
+  .training {
+    padding-top: 26px;
+  }
+  .archive .launch {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .archive .dispatch {
+    padding: 10px;
+  }
+  .history .incident {
+    display: flex;
+    gap: 8px;
+  }
+  .history .incident h2 {
+    font-size: 18px;
+  }
+  .history .incident small {
+    font-size: 11px;
+  }
+  .history .incident button {
+    padding: 12px 8px;
+  }
+  .pager {
+    width: 52px;
+  }
+  .callout .pager {
+    width: 116px;
+  }
+  .shift h1 {
+    clear: both;
+    padding-top: 14px;
+  }
+  .node svg {
+    width: 24px;
+    height: 24px;
+  }
+  .bar .icon {
+    min-width: 32px;
+    min-height: 42px;
+  }
+  .query button {
+    padding-inline: 3px;
+  }
+  .packs .flex {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
 }

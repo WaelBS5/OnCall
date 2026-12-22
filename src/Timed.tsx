@@ -1,3 +1,4 @@
+import { Pager } from "./Hardware";
 import { useEffect, useState } from "react";
 import { Timer } from "lucide-react";
 import { decode, fresh, move, utc, type Attempt } from "./engine";
@@ -92,7 +93,8 @@ export function Timed({ exit, help }: { exit: () => void; help: () => void }) {
       );
   }
   return (
-    <main className="wrap results">
+    <main className="wrap results callout">
+      <Pager />
       <div className="eyebrow">
         <Timer />
         Timed practice

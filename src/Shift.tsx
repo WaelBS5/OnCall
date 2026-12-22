@@ -1,3 +1,4 @@
+import { Pager } from "./Hardware";
 import { downloadShift } from "./scorecard";
 import { useEffect, useState } from "react";
 import { ArrowRight, Radio } from "lucide-react";
@@ -88,7 +89,8 @@ export function Shift({
   }
   const done = run && finished(run);
   return (
-    <main className="wrap results shift">
+    <main className={run ? "wrap results shift" : "wrap results callout"}>
+      <Pager />
       <span className="eyebrow">
         <Radio size={18} />
         OnCall Shift

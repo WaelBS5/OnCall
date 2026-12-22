@@ -39,7 +39,7 @@ function render(a: Attempt, shift?: Attempt[]) {
     bold = false,
   ) {
     ctx.font = bold
-      ? `750 ${size}px "Inter Variable", sans-serif`
+      ? `750 ${size}px "Exo 2", sans-serif`
       : `${size}px "IBM Plex Mono",monospace`;
     ctx.fillStyle = color;
     ctx.fillText(value, x, y);

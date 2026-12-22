@@ -1,3 +1,4 @@
+import { Service } from "./Hardware";
 import { Signal } from "./Telemetry";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -7,14 +8,11 @@ import {
   Check,
   ChevronRight,
   CircleHelp,
-  Database,
   FileText,
   GitBranch,
   Layers,
-  Monitor,
   Pin,
   Network,
-  Server,
   Target,
 } from "lucide-react";
 import { limit, type Move } from "./engine";
@@ -65,9 +63,9 @@ function Topology({
         })}
       </svg>
       {c.nodes.map(([name, status], i) => {
-        const Icon =
+        const kind =
           i === 0
-            ? Monitor
+            ? "terminal"
             : [
                   "Ledger",
                   "Database",
@@ -76,10 +74,10 @@ function Topology({
                   "PostgreSQL",
                   "Map store",
                 ].includes(name)
-              ? Database
+              ? "disk"
               : name === "Cache" || name === "Redis" || name === "Queue"
-                ? Layers
-                : Server;
+                ? "stack"
+                : "rack";
         return (
           <button
             aria-pressed={selected === name}
@@ -88,7 +86,7 @@ function Topology({
             className="node"
             style={{ left: positions[i][0] + "%", top: positions[i][1] + "%" }}
           >
-            <Icon size={18} />
+            <Service kind={kind} healthy={status === "Healthy"} />
             <strong>{name}</strong>
             <small className={status === "Healthy" ? "good" : "bad"}>
               {status}
@@ -265,9 +263,12 @@ export function Workspace({
             </div>
           )}
         </section>
-        <section className="card evidence">
+        <section className="evidence">
           <div className="row">
-            <h2>Evidence</h2>
+            <div>
+              <h2>Evidence</h2>
+              {!journal && !exhausted && <small>1 credit per reveal</small>}
+            </div>
             <button
               ref={journalButton}
               aria-keyshortcuts="j"
@@ -343,7 +344,9 @@ export function Workspace({
                       {expanded ? "Hide" : "Read"}
                     </span>
                   ) : (
-                    <span>Reveal · 1 credit</span>
+                    <span>
+                      Reveal<span className="sr"> · 1 credit</span>
+                    </span>
                   )}
                 </button>
                 {expanded && read && (

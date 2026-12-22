@@ -5,8 +5,6 @@ import {
   CalendarDays,
   CircleHelp,
   Flame,
-  Layers,
-  Radio,
   Search,
   Target,
   Wrench,
@@ -321,7 +319,7 @@ function App() {
               }
             />
           ) : archive ? (
-            <main className="wrap results">
+            <main className="wrap results history">
               <h1>Incident archive</h1>
               <p>
                 Replay published incidents without changing your daily record.
@@ -360,13 +358,9 @@ function App() {
                   {notice}
                 </p>
               )}
-              <section className="hero">
-                <Sky />
+              <section className={practice ? "training" : "hero"}>
+                {!practice && <Sky />}
                 <div className="wrap">
-                  <div className="eyebrow">
-                    <Radio size={18} />
-                    {practice ? "Training mode" : "Daily incident challenge"}
-                  </div>
                   <h1>
                     {practice ? (
                       <>
@@ -383,7 +377,7 @@ function App() {
                   <p>
                     {practice
                       ? "Explore other scenarios without risking your daily streak."
-                      : "A daily deduction game. Inspect six clues, find the root cause and choose a fix."}
+                      : "Spend six credits to trace the outage and choose a fix. A new incident lands every day."}
                   </p>
                   {!practice && (
                     <button
@@ -432,11 +426,7 @@ function App() {
                       <div className="summary">
                         <div className="flex">
                           <span className="eyebrow">
-                            {practice ? (
-                              <Layers size={16} />
-                            ) : (
-                              <CalendarDays size={16} />
-                            )}
+                            {!practice && <CalendarDays size={16} />}
                             {practice
                               ? game.company
                               : "Daily incident #" + number}
@@ -461,7 +451,10 @@ function App() {
                                 : "Unplayed"}
                           </small>
                         )}
-                        <button className="primary" onClick={() => start(game)}>
+                        <button
+                          className={practice ? "dispatch" : "primary"}
+                          onClick={() => start(game)}
+                        >
                           {startLabel(progress)}
                           <ArrowRight size={20} />
                         </button>
